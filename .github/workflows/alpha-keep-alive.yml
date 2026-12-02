@@ -1,0 +1,30 @@
+name: Shogun Alpha keep-alive
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shogun-alpha-keep-alive
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    # Enable only after configuring the CI account and checking the Actions budget.
+    if: vars.SHOGUN_ALPHA_KEEP_ALIVE == 'enabled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Query Alpha with the monitoring account
+        env:
+          SHOGUN_ALPHA_PUBLISHABLE_KEY: ${{ vars.SHOGUN_ALPHA_PUBLISHABLE_KEY }}
+          SHOGUN_ALPHA_MONITOR_EMAIL: ${{ secrets.SHOGUN_ALPHA_MONITOR_EMAIL }}
+          SHOGUN_ALPHA_MONITOR_PASSWORD: ${{ secrets.SHOGUN_ALPHA_MONITOR_PASSWORD }}
+        run: node scripts/backend/alpha-keep-alive.mjs
