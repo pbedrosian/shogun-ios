@@ -1,8 +1,9 @@
 name: Shogun CI
 
 on:
+  # Feature branches run the full suite through their pull requests.
   push:
-    branches: ['**']
+    branches: [dev, main, 'release/**']
   pull_request:
   # Scheduled checks use UTC and run on the default branch.
   schedule:
