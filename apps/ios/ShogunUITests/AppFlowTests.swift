@@ -708,7 +708,7 @@ final class AppFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
         XCTAssertTrue(app.staticTexts["Shogun account"].exists)
-        XCTAssertTrue(app.staticTexts["Signed in"].exists)
+        XCTAssertFalse(app.staticTexts["Signed in"].exists)
         XCTAssertEqual(app.staticTexts["auth.accountEmail"].label, "owner@shogun.test")
         let delete = app.buttons["auth.deleteAccount"]; reveal(delete); delete.tap()
         app.navigationBars.buttons["Cancel"].tap(); XCTAssertTrue(delete.waitForExistence(timeout: 5))
