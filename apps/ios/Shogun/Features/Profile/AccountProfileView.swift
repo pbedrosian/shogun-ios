@@ -2,18 +2,34 @@ import SwiftUI
 
 struct AccountProfileView: View {
     let account: AuthAccount
+    let profileArtwork: ProfileArtworkService?
     let openLibrary: (String) -> Void
     @EnvironmentObject private var auth: AuthStore
     @Environment(\.collection) private var collection
-    @State private var deleting = false
+    private enum Sheet: String, Identifiable {
+        case delete, artwork
+        var id: String { rawValue }
+    }
+
+    @StateObject private var images = ProfileArtworkPresentation()
+    @State private var presentedSheet: Sheet?
     @State private var connectingApple = false
     var body: some View {
         NavigationStack {
             List {
                 Group {
                     Section {
-                        ProfileHeader(
-                            name: "Shogun account", email: account.email, badge: "Signed in")
+                        if let profileArtwork {
+                            EditableProfileHeader(
+                                email: account.email, profile: images.profile,
+                                canEdit: images.loaded,
+                                edit: { presentedSheet = .artwork }, loadFailed: images.loadFailed
+                            ) { Task { await images.load(using: profileArtwork) } }
+                            .listRowInsets(EdgeInsets())
+                        } else {
+                            ProfileHeader(
+                                name: "Shogun account", email: account.email, badge: nil)
+                        }
                     }.listRowBackground(ShogunTheme.canvas)
                     if let collection {
                         CollectionProfileSection(store: collection, openLibrary: openLibrary)
@@ -55,7 +71,7 @@ struct AccountProfileView: View {
                             Spacer()
                             Button("Delete account", role: .destructive) {
                                 auth.clearFeedback()
-                                deleting = true
+                                presentedSheet = .delete
                             }
                             .buttonStyle(.plain)
                             .font(ShogunTheme.Typography.footnote)
@@ -80,7 +96,22 @@ struct AccountProfileView: View {
                         "Add Apple as a sign-in method for \(account.email). You’ll keep your current library and collection. An Apple identity already used by another Shogun account cannot be moved here."
                     )
                 }
-                .sheet(isPresented: $deleting) { DeleteAccountView() }
+                .task {
+                    if let profileArtwork, !images.loaded {
+                        await images.load(using: profileArtwork)
+                    }
+                }
+                .sheet(item: $presentedSheet) { sheet in
+                    switch sheet {
+                    case .delete: DeleteAccountView()
+                    case .artwork:
+                        if let profileArtwork {
+                            ProfileArtworkEditor(profile: images.profile, service: profileArtwork) {
+                                images.profile = $0
+                            }
+                        }
+                    }
+                }
         }
     }
 }

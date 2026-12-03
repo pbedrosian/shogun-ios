@@ -63,7 +63,7 @@ import SwiftUI
                     }) { try await backend.rpc($0, body: $1) },
                     discovery: MovieDiscoveryService {
                         try await backend.function("catalog", body: $0)
-                    })
+                    }, profileArtwork: ProfileArtworkService(backend: backend, userID: userID))
             }
         }
     }

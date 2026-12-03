@@ -4,7 +4,7 @@ import SwiftUI
 struct ProfileHeader: View {
     let name: String
     let email: String
-    let badge: String
+    let badge: String?
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         Group {
@@ -36,8 +36,10 @@ struct ProfileHeader: View {
                 .foregroundStyle(ShogunTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("auth.accountEmail")
-            Text(badge).font(ShogunTheme.Typography.caption)
-                .foregroundStyle(ShogunTheme.muted)
+            if let badge {
+                Text(badge).font(ShogunTheme.Typography.caption)
+                    .foregroundStyle(ShogunTheme.muted)
+            }
         }
     }
 }

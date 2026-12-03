@@ -20,7 +20,7 @@ struct BackendHTTPClient {
         request.httpMethod = method
         request.setValue(config.key, forHTTPHeaderField: "apikey")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        if method == "POST" {
+        if body != nil || method == "POST" {
             request.httpBody = body ?? Data("{}".utf8)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
@@ -39,6 +39,10 @@ struct BackendHTTPClient {
 @MainActor struct AuthenticatedBackendClient {
     let http: BackendHTTPClient
     let token: @MainActor () async throws -> String
+    func request(path: String, method: String, body: Data? = nil) async throws -> Data {
+        try await http.send(path: path, method: method, body: body, token: token())
+    }
+
     func rpc(_ name: String, body: Data) async throws -> Data {
         try await http.post(path: "rest/v1/rpc/\(name)", body: body, token: token())
     }
