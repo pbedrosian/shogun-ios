@@ -374,6 +374,27 @@ final class AppFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["profile.username"].label, "@fixture_fan")
     }
 
+    func testLongProfileDisplayNameWrapsAtLargestAccessibilitySize() {
+        let name = "Alexandra Montgomery collects international cinema and classic movies with friends"
+        app.launchEnvironment["SHOGUN_UI_PROFILE_DISPLAY_NAME"] = name
+        launch(large: true, extra: ["-profile-artwork-ui"])
+        fill("valid-password")
+        reveal(app.buttons["auth.submit"])
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Profile"].tap()
+
+        let displayName = app.staticTexts[name]
+        XCTAssertTrue(displayName.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(displayName.frame.height, 115, "The display name should occupy multiple lines")
+        XCTAssertGreaterThanOrEqual(displayName.frame.minX, app.frame.minX)
+        XCTAssertLessThanOrEqual(displayName.frame.maxX, app.frame.maxX)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Long profile display name at maximum Dynamic Type"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testProfileArtworkCanBeReframedAndRemoved() {
         launch(extra: ["-profile-artwork-ui"])
         fill("valid-password")
