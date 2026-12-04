@@ -378,9 +378,8 @@ final class AppFlowTests: XCTestCase {
         let name = "Alexandra Montgomery collects international cinema and classic movies with friends"
         app.launchEnvironment["SHOGUN_UI_PROFILE_DISPLAY_NAME"] = name
         launch(large: true, extra: ["-profile-artwork-ui"])
-        fill("valid-password")
-        reveal(app.buttons["auth.submit"])
-        app.buttons["auth.submit"].tap()
+        // The keyboard can cover the sign-in button at this text size.
+        fill("valid-password\n")
         XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Profile"].tap()
 
