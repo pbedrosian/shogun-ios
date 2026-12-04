@@ -24,30 +24,43 @@ import SwiftUI
 }
 
 struct EditableProfileHeader: View {
-    let email: String
     let profile: ProfileDetails
+    let collectionItemCount: Int?
     let canEdit: Bool
     let edit: () -> Void
     let loadFailed: Bool
     let retry: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accountUsername) private var username
     @State private var shareCard: Image?
 
     var body: some View {
         VStack(alignment: .leading, spacing: ShogunTheme.Spacing.small) {
             ZStack(alignment: .bottomLeading) {
-                ProfileArtworkPreview(slot: .banner, data: profile.artwork.banner)
-                    .padding(.bottom, 30)
+                ProfileArtworkPreview(
+                    slot: .banner, data: profile.artwork.banner,
+                    bannerRadius: ShogunTheme.Radius.authPanel
+                )
+                .padding(.bottom, 30)
                 ProfileArtworkPreview(slot: .photo, data: profile.artwork.photo)
                     .frame(width: 76, height: 76)
                     .padding(3)
                     .background(ShogunTheme.canvas, in: Circle())
             }
             Text(profile.name).font(ShogunTheme.Typography.profileTitle)
-            Text(email)
-                .font(ShogunTheme.Typography.body)
-                .foregroundStyle(ShogunTheme.muted)
-                .accessibilityIdentifier("auth.accountEmail")
+            if let username {
+                Text("@\(username)")
+                    .font(ShogunTheme.Typography.footnote.weight(.semibold))
+                    .foregroundStyle(ShogunTheme.accent)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("profile.username")
+            }
+            if let collectionItemCount {
+                Text("^[\(collectionItemCount) item](inflect: true) in your collection")
+                    .font(ShogunTheme.Typography.body)
+                    .foregroundStyle(ShogunTheme.muted)
+                    .accessibilityIdentifier("profile.collectionItemCount")
+            }
             let layout =
                 typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: ShogunTheme.Spacing.small))
@@ -77,8 +90,6 @@ struct EditableProfileHeader: View {
                     .buttonStyle(.borderless)
             }
         }
-        // Leave room for the grouped list row’s rounded top corners.
-        .padding(.top, ShogunTheme.Spacing.screen)
         .padding(.bottom, ShogunTheme.Spacing.small)
         .task(id: profile) { shareCard = makeShareCard() }
     }
@@ -307,6 +318,7 @@ private struct ProfileCropSource: Identifiable {
 private struct ProfileArtworkPreview: View {
     let slot: ProfileArtworkSlot
     let data: Data?
+    var bannerRadius = ShogunTheme.Radius.control
 
     var body: some View {
         Color.clear
@@ -328,7 +340,7 @@ private struct ProfileArtworkPreview: View {
                     }
                 }
             }
-            .clipShape(.rect(cornerRadius: slot == .photo ? 50 : ShogunTheme.Radius.control))
+            .clipShape(.rect(cornerRadius: slot == .photo ? 50 : bannerRadius))
             .accessibilityHidden(true)
     }
 }

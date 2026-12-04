@@ -53,10 +53,12 @@ struct ShogunAuthFieldStyle: ViewModifier {
 }
 struct ShogunAuthPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
+    var minimumHeight = ShogunTheme.Auth.fieldHeight
+    var verticalPadding = ShogunTheme.Spacing.tight
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(ShogunTheme.Typography.headline)
-            .frame(maxWidth: .infinity, minHeight: ShogunTheme.Auth.fieldHeight)
-            .padding(.vertical, ShogunTheme.Spacing.tight)
+            .frame(maxWidth: .infinity, minHeight: minimumHeight)
+            .padding(.vertical, verticalPadding)
             .foregroundStyle(ShogunTheme.authOnPrimary)
             .background(ShogunTheme.Auth.silver, in: Capsule())
             .contentShape(Capsule())
