@@ -18,7 +18,9 @@ import SwiftUI
                 services = {
                     AccountServices(
                         collection: CollectionUITestService(userID: $0),
-                        discovery: DiscoveryUITestService(), libraryPreferences: preferences)
+                        discovery: DiscoveryUITestService(),
+                        profileArtwork: ProfileArtworkUITestBackend.service(for: $0),
+                        libraryPreferences: preferences)
                 }
                 _auth = StateObject(
                     wrappedValue: AuthStore(
@@ -63,7 +65,7 @@ import SwiftUI
                     }) { try await backend.rpc($0, body: $1) },
                     discovery: MovieDiscoveryService {
                         try await backend.function("catalog", body: $0)
-                    })
+                    }, profileArtwork: ProfileArtworkService(backend: backend, userID: userID))
             }
         }
     }

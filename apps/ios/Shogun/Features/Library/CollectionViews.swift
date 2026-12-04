@@ -23,10 +23,12 @@ struct ConnectedCollectionTabs: View {
     @StateObject private var search: CatalogSearchStore
     @State private var selectedTab: ShogunTab = .library
     @State private var libraryNavigationID = UUID()
+    private let profileArtwork: ProfileArtworkService?
     private let discovery: any MovieDiscoveryServicing
     init(account: AuthAccount, services: AccountServices) {
         self.account = account
         self.discovery = services.discovery
+        self.profileArtwork = services.profileArtwork
         _search = StateObject(wrappedValue: CatalogSearchStore(service: services.discovery))
         _collection = StateObject(
             wrappedValue: CollectionStore(
@@ -62,7 +64,7 @@ struct ConnectedCollectionTabs: View {
             }.tabItem { Label("Library", systemImage: "square.grid.2x2") }.tag(ShogunTab.library)
             CatalogSearchView(search: search, collection: collection, service: discovery)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(ShogunTab.search)
-            AccountProfileView(account: account) { libraryID in
+            AccountProfileView(account: account, profileArtwork: profileArtwork) { libraryID in
                 guard let catalog = collection.catalog,
                     catalog.libraries.contains(where: { $0.id == libraryID })
                 else { return }
