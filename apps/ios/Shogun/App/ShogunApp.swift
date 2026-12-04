@@ -18,7 +18,9 @@ import SwiftUI
                 services = {
                     AccountServices(
                         collection: CollectionUITestService(userID: $0),
-                        discovery: DiscoveryUITestService(), libraryPreferences: preferences)
+                        discovery: DiscoveryUITestService(),
+                        profileArtwork: ProfileArtworkUITestBackend.service(for: $0),
+                        libraryPreferences: preferences)
                 }
                 _auth = StateObject(
                     wrappedValue: AuthStore(

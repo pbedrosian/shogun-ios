@@ -345,6 +345,37 @@ final class AppFlowTests: XCTestCase {
         let email = app.textFields["auth.email"]; email.tap(); email.typeText("owner@shogun.test")
         let field = app.secureTextFields["auth.password"]; field.tap(); field.typeText(password)
     }
+    func testProfileArtworkCanBeReframedAndRemoved() {
+        launch(extra: ["-profile-artwork-ui"])
+        fill("valid-password")
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.staticTexts["Artwork Fixture"].waitForExistence(timeout: 10))
+
+        let edit = app.buttons["Edit profile"]
+        edit.tap()
+        app.buttons["Edit banner"].tap()
+        app.buttons["Adjust framing"].tap()
+        XCTAssertTrue(app.navigationBars["Adjust banner"].waitForExistence(timeout: 5))
+        app.buttons["Apply"].tap()
+        XCTAssertTrue(app.navigationBars["Edit Profile"].waitForExistence(timeout: 5))
+
+        app.buttons["Edit profile photo"].tap()
+        app.buttons["Remove photo"].tap()
+        app.buttons["Edit profile photo"].tap()
+        XCTAssertTrue(app.buttons["Choose photo"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Remove photo"].exists)
+        // Dismiss the photo menu by tapping the navigation bar outside it.
+        app.navigationBars["Edit Profile"].staticTexts["Edit Profile"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
+        app.buttons["Edit profile photo"].tap()
+        XCTAssertTrue(app.buttons["Choose photo"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Remove photo"].exists)
+    }
+
     func testEmailMethodRevealsSignInAndProgressiveSignup() {
         launch(extra: ["-shogun-auth-apple", "-shogun-auth-google"], selectEmailForm: false)
         let emailMethod = app.buttons["auth.emailMethod"]
