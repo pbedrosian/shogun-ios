@@ -31,7 +31,9 @@
             let status: Int
             switch (request.httpMethod, url.path) {
             case ("GET", "/rest/v1/profiles"):
-                body = Data(#"[{"display_name":"Artwork Fixture"}]"#.utf8)
+                let name = ProcessInfo.processInfo.environment["SHOGUN_UI_PROFILE_DISPLAY_NAME"]
+                    ?? "Artwork Fixture"
+                body = (try? JSONEncoder().encode([["display_name": name]])) ?? Data()
                 status = 200
             case ("PATCH", "/rest/v1/profiles"):
                 body = Data()
