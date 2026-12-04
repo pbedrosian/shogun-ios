@@ -483,11 +483,14 @@ final class AppFlowTests: XCTestCase {
         revealForm(notice)
         XCTAssertTrue(notice.exists)
         let password = app.secureTextFields["auth.deletePassword"]
-        reveal(password)
+        // The password row is above the fallback notice and may be offscreen.
+        if !password.exists { app.swipeDown() }
+        revealForm(password, forTyping: true)
         password.tap()
         password.typeText("valid-password\n")
         let remove = app.buttons["auth.requestDeletion"]
         reveal(remove)
+        XCTAssertTrue(remove.isEnabled)
         remove.tap()
         app.buttons["Delete permanently"].tap()
         XCTAssertTrue(app.buttons["auth.emailMethod"].waitForExistence(timeout: 5))
