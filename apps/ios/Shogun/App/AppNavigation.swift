@@ -5,6 +5,7 @@ enum ShogunTab: Hashable {
 }
 
 struct AccountServices {
+    var usernameSetup: UsernameSetupService? = nil
     let collection: any CollectionServicing
     let discovery: any MovieDiscoveryServicing
     var profileArtwork: ProfileArtworkService? = nil
@@ -35,7 +36,14 @@ struct AuthRootView: View {
             PasswordUpdateView()
         } else if let account = auth.account {
             if let service = services?(account.id) {
-                ConnectedCollectionTabs(account: account, services: service).id(account.id)
+                if let setup = service.usernameSetup {
+                    UsernameSetupGate(service: setup) {
+                        ConnectedCollectionTabs(account: account, services: service)
+                    }
+                    .id(account.id)
+                } else {
+                    ConnectedCollectionTabs(account: account, services: service).id(account.id)
+                }
             } else {
                 VStack {
                     ContentUnavailableView(

@@ -345,6 +345,35 @@ final class AppFlowTests: XCTestCase {
         let email = app.textFields["auth.email"]; email.tap(); email.typeText("owner@shogun.test")
         let field = app.secureTextFields["auth.password"]; field.tap(); field.typeText(password)
     }
+    func testRequiredUsernameRecoversFromLoadAndClaimFailures() {
+        launch(extra: ["-username-setup-ui", "-profile-artwork-ui"])
+        fill("valid-password")
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.staticTexts["Username setup is unavailable"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["library.selector"].exists)
+        app.buttons["Try again"].tap()
+
+        let username = app.textFields["username.field"]
+        XCTAssertTrue(username.waitForExistence(timeout: 5))
+        let save = app.buttons["Save username"]
+        XCTAssertFalse(save.isEnabled)
+        username.tap()
+        username.typeText("fixture_fan")
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Use 3–24 letters, numbers, or underscores."].waitForExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.staticTexts["That username is taken. Try another."].waitForExistence(timeout: 5))
+
+        app.buttons["Generate a username"].tap()
+        XCTAssertTrue(app.staticTexts["Username saved"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["@fixture_fan"].exists)
+        app.buttons["Continue to Library"].tap()
+        XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Profile"].tap()
+        XCTAssertTrue(app.staticTexts["profile.username"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["profile.username"].label, "@fixture_fan")
+    }
+
     func testProfileArtworkCanBeReframedAndRemoved() {
         launch(extra: ["-profile-artwork-ui"])
         fill("valid-password")

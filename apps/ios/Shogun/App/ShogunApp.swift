@@ -17,6 +17,7 @@ import SwiftUI
                         ?? "shogun-ui-preferences")
                 services = {
                     AccountServices(
+                        usernameSetup: UsernameSetupUITestBackend.service(),
                         collection: CollectionUITestService(userID: $0),
                         discovery: DiscoveryUITestService(),
                         profileArtwork: ProfileArtworkUITestBackend.service(for: $0),
@@ -60,9 +61,12 @@ import SwiftUI
             { userID in
                 let backend = auth.backendClient(for: userID)
                 return AccountServices(
-                    collection: SupabaseCollectionService(catalog: {
-                        try await backend.function("catalog", body: $0)
-                    }) { try await backend.rpc($0, body: $1) },
+                    usernameSetup: UsernameSetupService(backend: backend),
+                    collection: SupabaseCollectionService(
+                        catalog: {
+                            try await backend.function("catalog", body: $0)
+                        }
+                    ) { try await backend.rpc($0, body: $1) },
                     discovery: MovieDiscoveryService {
                         try await backend.function("catalog", body: $0)
                     }, profileArtwork: ProfileArtworkService(backend: backend, userID: userID))

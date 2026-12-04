@@ -3,6 +3,7 @@ import SwiftUI
 struct AccountProfileView: View {
     let account: AuthAccount
     let profileArtwork: ProfileArtworkService?
+    let collectionItemCount: Int?
     let openLibrary: (String) -> Void
     @EnvironmentObject private var auth: AuthStore
     @Environment(\.collection) private var collection
@@ -21,7 +22,7 @@ struct AccountProfileView: View {
                     Section {
                         if let profileArtwork {
                             EditableProfileHeader(
-                                email: account.email, profile: images.profile,
+                                profile: images.profile, collectionItemCount: collectionItemCount,
                                 canEdit: images.loaded,
                                 edit: { presentedSheet = .artwork }, loadFailed: images.loadFailed
                             ) { Task { await images.load(using: profileArtwork) } }
@@ -85,7 +86,9 @@ struct AccountProfileView: View {
 
                 }.listRowBackground(ShogunTheme.surface)
             }.navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
-                .toolbar(.visible, for: .navigationBar).scrollContentBackground(.hidden).background(
+                .toolbar(profileArtwork == nil ? .visible : .hidden, for: .navigationBar)
+                .contentMargins(.top, profileArtwork == nil ? nil : 0, for: .scrollContent)
+                .scrollContentBackground(.hidden).background(
                     ShogunTheme.canvas
                 )
                 .alert("Connect Apple to this Shogun account?", isPresented: $connectingApple) {

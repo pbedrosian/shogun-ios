@@ -64,7 +64,10 @@ struct ConnectedCollectionTabs: View {
             }.tabItem { Label("Library", systemImage: "square.grid.2x2") }.tag(ShogunTab.library)
             CatalogSearchView(search: search, collection: collection, service: discovery)
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(ShogunTab.search)
-            AccountProfileView(account: account, profileArtwork: profileArtwork) { libraryID in
+            AccountProfileView(
+                account: account, profileArtwork: profileArtwork,
+                collectionItemCount: collection.catalog?.copies.count
+            ) { libraryID in
                 guard let catalog = collection.catalog,
                     catalog.libraries.contains(where: { $0.id == libraryID })
                 else { return }
