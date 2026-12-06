@@ -3,6 +3,7 @@ import SwiftUI
 struct MovieDetailView: View {
     @EnvironmentObject private var store: CatalogStore
     @Environment(\.collection) private var collection
+    @Environment(\.movieViewings) private var viewings
     @Environment(\.dismiss) private var dismiss
     @State private var draft: PersonalMovieState?
     @State private var saving = false
@@ -26,24 +27,7 @@ struct MovieDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ShogunTheme.Spacing.large) {
-                PosterView(movie: currentMovie).frame(maxWidth: ShogunTheme.Size.detailPosterWidth)
-                    .frame(
-                        maxWidth: .infinity)
-                MovieOverviewView(
-                    title: movie.title, year: movie.releaseYearText, synopsis: movie.synopsis)
-                if let director = movie.director, !director.isEmpty {
-                    LabeledContent("Director", value: director).accessibilityIdentifier(
-                        "movie.director"
-                    )
-                    .accessibilityValue(director)
-                }
-                if let runtime = movie.runtimeMinutes {
-                    LabeledContent("Runtime", value: "\(runtime) min").accessibilityIdentifier(
-                        "movie.runtime")
-                }
-                if !movie.genres.isEmpty {
-                    Text(movie.genres.joined(separator: " · ")).foregroundStyle(ShogunTheme.muted)
-                }
+                MovieDetailOverview(movie: currentMovie)
                 GroupBox {
                     VStack(alignment: .leading, spacing: ShogunTheme.Spacing.control) {
                         Label("Owned copies", systemImage: "opticaldisc").font(
@@ -100,6 +84,9 @@ struct MovieDetailView: View {
                                 ShogunTheme.muted)
                         }
                     }
+                }
+                if let viewings {
+                    MovieViewingHistory(viewings: viewings, movieID: currentMovie.id)
                 }
                 if let collection {
                     if draft != nil {

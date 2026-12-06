@@ -9,6 +9,7 @@ struct AccountServices {
     let collection: any CollectionServicing
     let discovery: any MovieDiscoveryServicing
     var profileArtwork: ProfileArtworkService? = nil
+    let viewings: any MovieViewingServicing
     var libraryPreferences: UserDefaults? = .standard
 }
 

@@ -13,6 +13,33 @@ struct MovieOverviewView: View {
     }
 }
 
+struct MovieDetailOverview: View {
+    let movie: Movie
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ShogunTheme.Spacing.large) {
+            PosterView(movie: movie).frame(maxWidth: ShogunTheme.Size.detailPosterWidth)
+                .frame(
+                    maxWidth: .infinity)
+            MovieOverviewView(
+                title: movie.title, year: movie.releaseYearText, synopsis: movie.synopsis)
+            if let director = movie.director, !director.isEmpty {
+                LabeledContent("Director", value: director).accessibilityIdentifier(
+                    "movie.director"
+                )
+                .accessibilityValue(director)
+            }
+            if let runtime = movie.runtimeMinutes {
+                LabeledContent("Runtime", value: "\(runtime) min").accessibilityIdentifier(
+                    "movie.runtime")
+            }
+            if !movie.genres.isEmpty {
+                Text(movie.genres.joined(separator: " · ")).foregroundStyle(ShogunTheme.muted)
+            }
+        }
+    }
+}
+
 struct CatalogPosterView: View {
     let movie: CatalogMovie
     var preferredURL: URL? = nil

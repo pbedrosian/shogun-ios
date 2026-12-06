@@ -213,6 +213,13 @@ final class CatalogStore: ObservableObject {
     func movies(in libraryID: String) -> [Movie] {
         movies.filter { !copies(for: $0, libraryID: libraryID).isEmpty }
     }
+    var watchedMovies: [Movie] {
+        let watchedIDs = Set(personalStates.lazy.filter { $0.userID == self.userID && $0.watched }.map(\.movieID))
+        return movies.filter { watchedIDs.contains($0.id) }.sorted {
+            let order = $0.title.localizedStandardCompare($1.title)
+            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+        }
+    }
     func state(for movie: Movie) -> PersonalMovieState {
         personalStates.first { $0.userID == userID && $0.movieID == movie.id }
             ?? PersonalMovieState(userID: userID, movieID: movie.id)
