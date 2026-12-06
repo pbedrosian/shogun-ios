@@ -56,12 +56,7 @@ struct LogMovieViewingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if selectedMovie == nil {
-                    if #available(iOS 26.0, *) {
-                        ToolbarItem(placement: .cancellationAction) { closeSearchButton }
-                            .sharedBackgroundVisibility(.hidden)
-                    } else {
-                        ToolbarItem(placement: .cancellationAction) { closeSearchButton }
-                    }
+                    ShogunIconToolbarItem(placement: .cancellationAction) { closeSearchButton }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }.disabled(viewings.isSaving)
@@ -85,7 +80,7 @@ struct LogMovieViewingView: View {
 
     private var closeSearchButton: some View {
         Button { dismiss() } label: {
-            Image(systemName: "xmark")
+            ShogunIcon(systemName: "xmark").contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Close")

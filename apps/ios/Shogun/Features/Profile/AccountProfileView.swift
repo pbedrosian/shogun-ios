@@ -78,9 +78,7 @@ struct AccountProfileView: View {
 
                 }.listRowBackground(ShogunTheme.surface)
             }
-            .listSectionSpacing(
-                selectedSection == .watched ? .custom(ShogunTheme.Spacing.control) : .default
-            )
+            .listSectionSpacing(ShogunTheme.Spacing.control)
             .navigationDestination(item: $selectedWatchedMovie) { movie in
                 WatchedMovieDetail(movie: movie, catalog: collection?.catalog)
             }
@@ -348,6 +346,7 @@ private struct LibraryPreferencesView: View {
         }
         .shogunListCanvas()
         .navigationTitle("Manage libraries")
+        .shogunBackButton()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $creatingLibrary) { CreateLibrarySheet() }
     }
@@ -371,6 +370,7 @@ private struct ShogunAboutView: View {
         }
         .shogunListCanvas()
         .navigationTitle("About & credits")
+        .shogunBackButton()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

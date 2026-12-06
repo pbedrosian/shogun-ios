@@ -1,3 +1,36 @@
+# Development handoff — December 5, 2026
+
+Shogun is on `1.2.0-SNAPSHOT`. Resume in the primary checkout on `peterbedrosian/sho-38`, based on `origin/dev` at `ea75c1a`. SHO-43, SHO-44, and SHO-45 are in `dev`. SHO-38 started with commit `108c4aa`. The follow-up UI changes and this handoff are on the same branch. [SHO-38 — Log film viewings with watch counts, history and Profile activity](https://github.com/pbedrosian/shogun-ios/pull/50) is a draft MR into `dev` with an empty description.
+
+## SHO-38 — Log film viewings with watch counts, history and Profile activity
+
+- Profile opens to **Watched**. **More** holds library management and account controls. The selector sits directly on the profile background. The **+** opens **Log a viewing** with the same native search field as general Search and a plain X to close the picker. Selecting an owned or catalog result opens the viewing form with the poster beside the title, a small **Switch movie** action, the viewing date, and optional 1–5 stars.
+- The private timeline shows separate rewatches, newest first. Entries can be edited or deleted. Older watched flags appear without dates. Watched entries reuse the Library movie details, and owned movies show their viewing history. Cover selection is shared with Library and applies to all viewings of a film.
+- Grid mode shows three top-aligned columns without chevrons at standard text sizes. It uses one column at accessibility text sizes. Grid and list rows use the same outer margins as the profile actions and Watched / More selector. Spacing above and below the Watched / More selector is consistent across both tabs. A press and hold anywhere on a Watched list row opens the same actions as grid view.
+- Navigation icons share an outline-free style. Movie detail actions use the same cover-and-title bottom sheet as the Watched long-press menu. Library **Sort & filter** reuses the sheet style and stays open for repeated sort, format and zoom changes. [Shogun design default for action menus](https://app.notion.com/p/3fb08c1af1ec81d5b699d6c3b0fa5103)
+- Peter approved deploying migrations `20261205014000` and `20261205014100` and the updated `catalog` function to hosted [shogun-dev](https://supabase.com/dashboard/project/nuyqdipophkgflxwkntw). Verified the endpoint, role grants, row-level security, and anonymous rejection. The repository’s Supabase CLI link points to a different project. The Dev deployment used a temporary directory linked explicitly to shogun-dev.
+- Earlier local validation passed 44 backend tooling tests, 230 SQL assertions, REST permissions and viewing-service tests. The latest simulator tests passed for shared Profile back navigation, equal selector-to-content spacing, movie count updates and removal, opening the cover picker in dark mode with large text, and Library sort, format filters, zoom, pinch and large text.
+- The latest Watched regression verified grid and list actions, including a press near the right edge of a list row. It failed later when XCTest could not find the **3 stars** option in the editor. Recheck that rating step on the iPhone and rerun the focused simulator test. The earlier owned-film logging and rating test passed before the latest UI changes. [SHO-38 ticket](https://app.notion.com/p/41908c1af1ec818e9d17e94a4bd5b7be)
+
+## Resume
+
+- Verify the latest signed-in flow on the iPhone against shogun-dev. The signed Debug device build succeeded before the last cover and grid changes, but CoreDevice timed out during install. Rebuild the latest code and retry with the phone unlocked and connected by USB.
+- Review the draft MR’s hosted checks and verify at least 80% coverage on changed code. Keep the MR in draft while validating the final layout and logging flow. Verify swipe-back on the iPhone alongside the new navigation icons. The macOS two-worker benchmark remains in draft. Top 100 is deferred.
+
+---
+
+# Development handoff — December 3, 2026
+
+Development is on `1.2.0-SNAPSHOT`. Use the existing Shogun checkout.
+
+- [SHO-45 / PR #46](https://github.com/pbedrosian/shogun-ios/pull/46) includes the profile artwork editor, drag and pinch framing, display-name editing, and Edit/Share actions. Commit `1ddaf6d` changes iOS CI so feature branch updates run the full simulator suite through the PR. Pushes to `dev`, `main`, and release branches still run the suite.
+- GitHub started one [iOS run for the updated PR](https://github.com/pbedrosian/shogun-ios/actions/runs/47029291177). Both backend checks passed. The first iOS attempt was cancelled before a hosted macOS arm64 runner picked it up. The second attempt acquired a runner and started validation. Merge into `dev` only after all checks pass on the current PR head, then rebase SHO-43 onto the merged `dev`.
+- The current `dev` commit passed iOS and backend CI. On `main`, `testApplePasswordFallbackInDarkLargeText` failed while waiting for the sign-in screen after account deletion. The original XCTest run then timed out at 45 minutes. [Main iOS CI](https://github.com/pbedrosian/shogun-ios/actions/runs/47002495045) was retried. On the local iOS 27.2 simulator the password row was above the fallback notice, but the original test kept scrolling down. The uncommitted test adjustment brings the row into view before typing and verifies that the delete action is enabled. The focused test passed twice locally after the change. Hosted retries use the existing branch heads.
+- [SHO-43](https://app.notion.com/p/42008c1af1ec815691d5ca78cbc32494) username changes are local and uncommitted in the primary checkout, currently based on the SHO-45 PR head for the combined preview. The combined simulator preview showed a smaller `@username` under the display name, the collection copy count in place of the email, and the banner directly under the safe area without the Profile title or divider. Local iOS unit tests, 207 SQL assertions, model checks, and the focused profile simulator test passed.
+- The profile artwork and username migrations were applied to hosted Dev with approval. Test the Dev build with a new account and an existing account without a username. Verify manual entry, a duplicate username rejection, generated username, persistence across relaunch, and the updated profile layout before preparing SHO-43 for review.
+
+---
+
 # Development handoff — November 12, 2026
 
 ## Tonight's stopping point

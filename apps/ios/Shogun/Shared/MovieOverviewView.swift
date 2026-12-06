@@ -91,3 +91,27 @@ struct MovieResultRow<Artwork: View>: View {
         }.padding(.vertical, ShogunTheme.Spacing.tight)
     }
 }
+
+struct MovieActionsSheet<Actions: View>: View {
+    let movie: Movie
+    let titleIdentifier: String
+    var compactHeight: CGFloat = 230
+    @ViewBuilder let actions: () -> Actions
+
+    var body: some View {
+        ShogunActionSheet(detents: [.height(compactHeight), .medium]) {
+            HStack(spacing: ShogunTheme.Spacing.control) {
+                PosterView(movie: movie)
+                    .frame(width: 46)
+                    .accessibilityHidden(true)
+                Text(movie.title)
+                    .font(ShogunTheme.Typography.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(titleIdentifier)
+            }
+        } actions: {
+            actions()
+        }
+    }
+}

@@ -104,54 +104,24 @@ struct ProfileWatchedSection: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
 struct WatchedViewingActionsSheet: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
     let movie: Movie
     let canChangeCover: Bool
     let edit: () -> Void
     let changeCover: () -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: ShogunTheme.Spacing.control) {
-                HStack(spacing: ShogunTheme.Spacing.control) {
-                    PosterView(movie: movie)
-                        .frame(width: 46)
-                        .accessibilityHidden(true)
-                    Text(movie.title)
-                        .font(ShogunTheme.Typography.headline)
-                        .foregroundStyle(ShogunTheme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("viewing.actions.title")
-                }
-                Divider()
-                actionRow("Edit Viewing", icon: "pencil", action: edit)
-                actionRow("Change cover", icon: "photo", action: changeCover)
-                    .disabled(!canChangeCover)
-            }
-            .padding(ShogunTheme.Spacing.screen)
+        MovieActionsSheet(movie: movie, titleIdentifier: "viewing.actions.title") {
+            ShogunActionRow("Edit Viewing", icon: "pencil", action: edit)
+            ShogunActionRow("Change cover", icon: "photo", action: changeCover)
+                .disabled(!canChangeCover)
         }
-        .padding(.top, ShogunTheme.Spacing.control)
-        .shogunCanvas()
-        .presentationDetents(typeSize.isAccessibilitySize ? [.medium, .large] : [.height(230), .medium])
-        .presentationDragIndicator(.visible)
-    }
-
-    private func actionRow(_ title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(ShogunTheme.Typography.body)
-                .frame(minHeight: ShogunTheme.Size.touchTarget)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -171,6 +141,7 @@ struct WatchedMovieDetail: View {
             }
             .shogunCanvas()
             .navigationTitle(movie.title)
+            .shogunBackButton()
             .toolbar(.visible, for: .navigationBar)
         }
     }
