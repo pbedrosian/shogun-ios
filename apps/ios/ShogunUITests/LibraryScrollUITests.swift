@@ -20,7 +20,7 @@ final class LibraryScrollUITests: XCTestCase {
         let columns = menu.value as? String
         menu.tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "library.movie."))
             .element(boundBy: 0).press(forDuration: 0.5)
         let done = app.buttons["library.arrange.done"]
@@ -39,7 +39,7 @@ final class LibraryScrollUITests: XCTestCase {
         launch()
         app.buttons["library.viewOptions"].tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         let identifier = "library.movie.scroll-movie-000"
         app.buttons[identifier].press(forDuration: 0.5)
         let done = app.buttons["library.arrange.done"]

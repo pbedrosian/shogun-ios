@@ -113,3 +113,45 @@ struct ShogunJiggleStyle: ViewModifier {
         }
     }
 }
+
+struct ShogunIconToolbarItem<Label: View>: ToolbarContent {
+    let placement: ToolbarItemPlacement
+    @ViewBuilder let label: () -> Label
+
+    var body: some ToolbarContent {
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: placement, content: label)
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: placement, content: label)
+        }
+    }
+}
+
+private struct ShogunBackButtonStyle: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.navigationBarBackButtonHidden()
+                .toolbar {
+                    ShogunIconToolbarItem(placement: .topBarLeading) {
+                        Button { dismiss() } label: {
+                            ShogunIcon(systemName: "chevron.backward")
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Back")
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func shogunBackButton() -> some View {
+        modifier(ShogunBackButtonStyle())
+    }
+}

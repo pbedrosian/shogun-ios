@@ -6,7 +6,14 @@ private struct CollectionEnvironmentKey: EnvironmentKey {
 private struct MovieDiscoveryEnvironmentKey: EnvironmentKey {
     static let defaultValue: (any MovieDiscoveryServicing)? = nil
 }
+private struct MovieViewingEnvironmentKey: EnvironmentKey {
+    static let defaultValue: MovieViewingStore? = nil
+}
 extension EnvironmentValues {
+    var movieViewings: MovieViewingStore? {
+        get { self[MovieViewingEnvironmentKey.self] }
+        set { self[MovieViewingEnvironmentKey.self] = newValue }
+    }
     var movieDiscovery: (any MovieDiscoveryServicing)? {
         get { self[MovieDiscoveryEnvironmentKey.self] }
         set { self[MovieDiscoveryEnvironmentKey.self] = newValue }
@@ -21,6 +28,7 @@ struct ConnectedCollectionTabs: View {
     let account: AuthAccount
     @StateObject private var collection: CollectionStore
     @StateObject private var search: CatalogSearchStore
+    @StateObject private var viewings: MovieViewingStore
     @State private var selectedTab: ShogunTab = .library
     @State private var libraryNavigationID = UUID()
     private let profileArtwork: ProfileArtworkService?
@@ -29,6 +37,7 @@ struct ConnectedCollectionTabs: View {
         self.account = account
         self.discovery = services.discovery
         self.profileArtwork = services.profileArtwork
+        _viewings = StateObject(wrappedValue: MovieViewingStore(service: services.viewings))
         _search = StateObject(wrappedValue: CatalogSearchStore(service: services.discovery))
         _collection = StateObject(
             wrappedValue: CollectionStore(
@@ -82,6 +91,7 @@ struct ConnectedCollectionTabs: View {
         }
         .environment(\.movieDiscovery, discovery)
         .environment(\.collection, collection)
+        .environment(\.movieViewings, viewings)
         .environmentObject(collection)
         .task { await collection.refresh() }
         .onDisappear {

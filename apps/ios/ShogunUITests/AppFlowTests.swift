@@ -31,14 +31,14 @@ final class AppFlowTests: XCTestCase {
         app.buttons["library.viewOptions"].tap()
         app.buttons["View Options"].tap()
         app.buttons[action].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
     }
 
     func testCustomGridDragRestoresArrangementAfterChangingSort() {
         launch()
         app.buttons["library.viewOptions"].tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         let tiles = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "library.movie."))
         let visible = tiles.allElementsBoundByIndex.filter(\.isHittable)
@@ -69,7 +69,7 @@ final class AppFlowTests: XCTestCase {
         app.buttons["library.viewOptions"].tap()
         app.buttons["Title Z–A"].tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         XCTAssertEqual(tiles.element(boundBy: 0).identifier, secondID)
         tiles.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Movie"].waitForExistence(timeout: 5))
@@ -79,7 +79,7 @@ final class AppFlowTests: XCTestCase {
         launch(dark: true)
         app.buttons["library.viewOptions"].tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         let tiles = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "library.movie."))
         let firstID = tiles.element(boundBy: 0).identifier
@@ -105,7 +105,7 @@ final class AppFlowTests: XCTestCase {
         launch()
         app.buttons["library.viewOptions"].tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         let tiles = app.buttons.matching(
             NSPredicate(format: "identifier BEGINSWITH %@", "library.movie."))
         let source = tiles.element(boundBy: 0)
@@ -124,7 +124,7 @@ final class AppFlowTests: XCTestCase {
         launch()
         app.buttons["library.viewOptions"].tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "library.movie."))
         tiles.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.navigationBars["Movie"].waitForExistence(timeout: 5))
@@ -138,7 +138,7 @@ final class AppFlowTests: XCTestCase {
         XCTAssertFalse(done.exists)
         app.buttons["library.viewOptions"].tap()
         XCTAssertTrue(app.buttons["Title Z–A"].waitForExistence(timeout: 3))
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         XCTAssertFalse(done.exists)
         tiles.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.navigationBars["Movie"].waitForExistence(timeout: 5))
@@ -151,7 +151,7 @@ final class AppFlowTests: XCTestCase {
         let menu = app.buttons["library.viewOptions"]
         menu.tap()
         app.buttons["Custom"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "library.movie."))
         let done = app.buttons["library.arrange.done"]
         tiles.element(boundBy: 0).press(forDuration: 1.2)
@@ -164,7 +164,7 @@ final class AppFlowTests: XCTestCase {
         menu.tap()
         XCTAssertTrue(app.buttons["Title Z–A"].waitForExistence(timeout: 3))
         XCTAssertFalse(done.exists)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         XCTAssertTrue(app.tabBars.buttons["Library"].exists)
     }
 
@@ -173,7 +173,7 @@ final class AppFlowTests: XCTestCase {
         for sort in ["Recently Added", "Title A–Z", "Title Z–A"] {
             app.buttons["library.viewOptions"].tap()
             app.buttons[sort].tap()
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+            app.buttons["library.options.done"].tap()
             let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "library.movie."))
             tiles.element(boundBy: 0).press(forDuration: 1)
             XCTAssertFalse(app.buttons["library.arrange.done"].exists)
@@ -268,37 +268,24 @@ final class AppFlowTests: XCTestCase {
     func testViewOptionsStayOpenForSortFormatClearAndRepeatedZoom() {
         launch()
         let menu = app.buttons["library.viewOptions"]
-        // Native menus may return to their parent after updating a submenu item.
-        // Require that parent to remain presented before navigating back in;
-        // never reopen the top-level menu to conceal an unintended dismissal.
-        func submenuItem(_ title: String, in submenu: String) -> XCUIElement {
-            let item = app.buttons[title].firstMatch
-            if !item.waitForExistence(timeout: 2) || !item.isHittable {
-                let parent = app.buttons[submenu]
-                XCTAssertTrue(parent.isHittable, "The menu must stay open after an adjustment")
-                parent.tap()
-            }
-            XCTAssertTrue(item.waitForExistence(timeout: 3))
-            XCTAssertTrue(item.isHittable)
-            return item
-        }
         menu.tap()
         app.buttons["Title Z–A"].tap()
         XCTAssertTrue(app.buttons["Title A–Z"].isHittable)
         app.buttons["Formats"].tap()
         app.buttons["DVD"].tap()
-        submenuItem("VHS", in: "Formats").tap()
-        submenuItem("Clear filters", in: "Formats").tap()
-        _ = submenuItem("DVD", in: "Formats")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["VHS"].tap()
+        app.buttons["library.options.clearFilters"].tap()
+        XCTAssertTrue(app.buttons["DVD"].isHittable)
+        app.buttons["library.options.done"].tap()
         menu.tap()
         app.buttons["View Options"].tap()
         app.buttons["Zoom Out"].tap()
-        _ = submenuItem("Zoom In", in: "View Options")
-        submenuItem("Zoom Out", in: "View Options").tap()
-        XCTAssertEqual(menu.value as? String, "5")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        XCTAssertTrue(app.buttons["Zoom In"].isHittable)
+        app.buttons["Zoom Out"].tap()
+        XCTAssertTrue(app.staticTexts["5 posters per row"].exists)
+        app.buttons["library.options.done"].tap()
         XCTAssertTrue(menu.isHittable)
+        XCTAssertEqual(menu.value as? String, "5")
     }
 
     func testAccessibilityTextKeepsTwoColumns() {
@@ -337,6 +324,21 @@ final class AppFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.textFields["auth.email"].waitForExistence(timeout: 5))
     }
+    private func goBackToProfile() {
+        if #available(iOS 26.0, *) {
+            app.navigationBars.buttons["Back"].tap()
+        } else {
+            app.navigationBars.buttons["Profile"].tap()
+        }
+    }
+
+    private func selectProfileMore() {
+        let more = app.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        reveal(more)
+        more.tap()
+    }
+
     private func reveal(_ element: XCUIElement) {
         for _ in 0..<8 { if element.isHittable { return }; app.swipeUp() }
         XCTAssertTrue(element.isHittable)
@@ -372,6 +374,140 @@ final class AppFlowTests: XCTestCase {
         app.tabBars.buttons["Profile"].tap()
         XCTAssertTrue(app.staticTexts["profile.username"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["profile.username"].label, "@fixture_fan")
+    }
+
+    func testUnownedRewatchesUseThreeColumnGridAndShareCover() {
+        launch()
+        fill("valid-password")
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Profile"].tap()
+
+        let logViewing = app.buttons["viewing.add"]
+        XCTAssertTrue(logViewing.waitForExistence(timeout: 5))
+        for count in 1...3 {
+            logViewing.tap()
+            let query = app.searchFields["Search movies"]
+            XCTAssertTrue(query.waitForExistence(timeout: 5))
+            query.tap()
+            query.typeText(count == 3 ? "Star Wars" : "Arrival")
+            let film = app.buttons[count == 3 ? "viewing.result.11" : "viewing.result.329865"]
+            XCTAssertTrue(film.waitForExistence(timeout: 5))
+            film.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["viewing.date"].firstMatch.exists)
+            app.buttons["viewing.save"].tap()
+            let entries = app.descendants(matching: .any).matching(identifier: "viewing.entry")
+            XCTAssertTrue(entries.firstMatch.waitForExistence(timeout: 10))
+            XCTAssertEqual(entries.count, count)
+        }
+        let layout = app.buttons["viewing.toggleLayout"]
+        XCTAssertEqual(layout.label, "Show as grid")
+        layout.tap()
+        XCTAssertEqual(layout.label, "Show as list")
+        let gridEntries = app.descendants(matching: .any).matching(identifier: "viewing.entry")
+        XCTAssertEqual(gridEntries.count, 3)
+        let firstRow = (0..<3).map { gridEntries.element(boundBy: $0).frame }
+        XCTAssertEqual(firstRow[0].minY, firstRow[1].minY, accuracy: 1)
+        XCTAssertEqual(firstRow[1].minY, firstRow[2].minY, accuracy: 1)
+        XCTAssertLessThan(firstRow[0].minX, firstRow[1].minX)
+        XCTAssertLessThan(firstRow[1].minX, firstRow[2].minX)
+        let grid = XCTAttachment(screenshot: app.screenshot())
+        grid.name = "Watched timeline in grid view"
+        grid.lifetime = .keepAlways
+        add(grid)
+        gridEntries.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Star Wars"].waitForExistence(timeout: 5))
+        goBackToProfile()
+        gridEntries.element(boundBy: 1).press(forDuration: 1)
+        let editViewing = app.buttons["Edit Viewing"]
+        XCTAssertTrue(editViewing.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Change cover"].exists)
+        XCTAssertEqual(app.staticTexts["viewing.actions.title"].label, "Arrival")
+        let preview = XCTAttachment(screenshot: app.screenshot())
+        preview.name = "Watched viewing actions bottom sheet"
+        preview.lifetime = .keepAlways
+        add(preview)
+        editViewing.tap()
+        let editor = app.navigationBars["Edit viewing"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Arrival"].exists)
+        editor.buttons["Cancel"].tap()
+        if !layout.isHittable { app.swipeDown() }
+        XCTAssertTrue(layout.isHittable, app.debugDescription)
+        layout.tap()
+        XCTAssertEqual(layout.label, "Show as grid")
+        let entries = app.descendants(matching: .any).matching(identifier: "viewing.entry")
+        let trailingEdge = entries.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        trailingEdge.press(forDuration: 1)
+        XCTAssertTrue(editViewing.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Change cover"].exists)
+        XCTAssertEqual(app.staticTexts["viewing.actions.title"].label, "Star Wars")
+        editViewing.tap()
+        app.buttons["viewing.rating"].tap()
+        app.buttons["3 stars"].tap()
+        app.buttons["viewing.save"].tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "3 of 5 stars"))
+            .firstMatch.waitForExistence(timeout: 5)
+            || entries.firstMatch.label.contains("3 of 5 stars"))
+        entries.firstMatch.press(forDuration: 1)
+        app.buttons["Edit Viewing"].tap()
+        app.buttons["viewing.delete"].tap()
+        app.sheets.buttons["Delete viewing"].tap()
+        let twoViewings = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in entries.count == 2 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [twoViewings], timeout: 5), .completed)
+        entries.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Movie"].waitForExistence(timeout: 5))
+        let poster = app.descendants(matching: .any)["Poster for Arrival"].firstMatch
+        XCTAssertTrue(poster.exists)
+        let director = app.descendants(matching: .any)["movie.director"].firstMatch
+        reveal(director)
+        XCTAssertEqual(director.value as? String, "Denis Villeneuve")
+        XCTAssertTrue(app.descendants(matching: .any)["movie.runtime"].firstMatch.exists)
+        let actions = app.buttons["movie.actions"]
+        actions.tap()
+        app.buttons["movie.changeCover"].tap()
+        let alternateCover = app.buttons["cover.option.0"]
+        XCTAssertTrue(alternateCover.waitForExistence(timeout: 5))
+        alternateCover.tap()
+        app.buttons["cover.save"].tap()
+        XCTAssertTrue(actions.waitForExistence(timeout: 5))
+        goBackToProfile()
+        entries.firstMatch.tap()
+        actions.tap()
+        app.buttons["movie.changeCover"].tap()
+        XCTAssertTrue(alternateCover.waitForExistence(timeout: 5))
+        XCTAssertTrue(alternateCover.isSelected)
+        app.navigationBars.buttons["Cancel"].tap()
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(app.staticTexts["No movies yet"].waitForExistence(timeout: 5))
+    }
+
+    func testOwnedFilmShowsWatchHistoryOnMovieDetails() {
+        launch(extra: ["-cover-owned"])
+        fill("valid-password")
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Profile"].tap()
+        app.buttons["viewing.add"].tap()
+        let query = app.searchFields["Search movies"]
+        XCTAssertTrue(query.waitForExistence(timeout: 5))
+        query.tap()
+        query.typeText("Arrival")
+        let film = app.buttons["viewing.library.30000000-0000-0000-0000-000000000001"]
+        XCTAssertTrue(film.waitForExistence(timeout: 5))
+        film.tap()
+        app.buttons["viewing.rating"].tap()
+        app.buttons["4 stars"].tap()
+        app.buttons["viewing.save"].tap()
+        let entry = app.descendants(matching: .any)["viewing.entry"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        app.tabBars.buttons["Library"].tap()
+        app.buttons["library.movie.30000000-0000-0000-0000-000000000001"].tap()
+        let history = app.staticTexts["Watch history"]
+        reveal(history)
+        XCTAssertTrue(history.exists)
+        XCTAssertTrue(app.staticTexts["4 of 5 stars"].exists)
     }
 
     func testLongProfileDisplayNameWrapsAtLargestAccessibilitySize() {
@@ -491,7 +627,7 @@ final class AppFlowTests: XCTestCase {
         app.buttons["Title Z–A"].tap()
         app.buttons["Formats"].tap()
         app.buttons["DVD"].tap()
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
         let query = app.textFields["Search this library"]
         query.tap()
         query.typeText("temporary search")
@@ -510,7 +646,7 @@ final class AppFlowTests: XCTestCase {
         restoredSort.name = "Restored Library sort after relaunch"
         restoredSort.lifetime = .keepAlways
         add(restoredSort)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.55)).tap()
+        app.buttons["library.options.done"].tap()
     }
 
     func testApplePasswordFallbackInDarkLargeText() {
@@ -523,6 +659,7 @@ final class AppFlowTests: XCTestCase {
         app.buttons["auth.google"].tap()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         reveal(app.buttons["auth.deleteAccount"])
         app.buttons["auth.deleteAccount"].tap()
         let fallback = app.buttons["auth.appleDeletionFallback"]
@@ -555,6 +692,7 @@ final class AppFlowTests: XCTestCase {
         app.buttons["auth.google"].tap()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         reveal(app.buttons["auth.deleteAccount"])
         app.buttons["auth.deleteAccount"].tap()
         XCTAssertTrue(app.staticTexts["auth.deleteAppleIdentity"].waitForExistence(timeout: 5))
@@ -579,6 +717,7 @@ final class AppFlowTests: XCTestCase {
         app.buttons["auth.google"].tap()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         let accountEmail = app.staticTexts["auth.accountEmail"]
         XCTAssertTrue(accountEmail.waitForExistence(timeout: 5))
         let email = accountEmail.label
@@ -640,6 +779,7 @@ final class AppFlowTests: XCTestCase {
         apple.tap()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         reveal(app.buttons["auth.signOut"])
         app.buttons["auth.signOut"].tap()
         XCTAssertTrue(apple.waitForExistence(timeout: 5))
@@ -674,6 +814,7 @@ final class AppFlowTests: XCTestCase {
         google.tap()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         XCTAssertEqual(app.staticTexts["auth.accountEmail"].label, "owner@shogun.test")
         reveal(app.buttons["auth.signOut"])
         app.buttons["auth.signOut"].tap()
@@ -707,6 +848,7 @@ final class AppFlowTests: XCTestCase {
         let profileReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: profile)
         XCTAssertEqual(XCTWaiter.wait(for: [profileReady], timeout: 5), .completed)
         profile.tap()
+        selectProfileMore()
         XCTAssertTrue(app.staticTexts["auth.accountEmail"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["auth.accountEmail"].label, "owner@shogun.test")
         reveal(app.buttons["auth.signOut"]); app.buttons["auth.signOut"].tap(); XCTAssertTrue(app.buttons["auth.emailMethod"].waitForExistence(timeout: 5))
@@ -764,7 +906,9 @@ final class AppFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
         app.terminate(); app.launch()
         XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["Profile"].tap(); XCTAssertEqual(app.staticTexts["auth.accountEmail"].label, "owner@shogun.test")
+        app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
+        XCTAssertEqual(app.staticTexts["auth.accountEmail"].label, "owner@shogun.test")
         reveal(app.buttons["auth.signOut"]); app.buttons["auth.signOut"].tap(); XCTAssertTrue(app.buttons["auth.emailMethod"].waitForExistence(timeout: 10))
     }
 #endif
@@ -773,6 +917,7 @@ final class AppFlowTests: XCTestCase {
         app.buttons["auth.google"].tap()
         XCTAssertTrue(app.tabBars.buttons["Profile"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         reveal(app.buttons["auth.deleteAccount"])
         app.buttons["auth.deleteAccount"].tap()
         XCTAssertTrue(app.staticTexts["auth.deleteGoogleIdentity"].waitForExistence(timeout: 5))
@@ -790,6 +935,7 @@ final class AppFlowTests: XCTestCase {
         launch(); fill("valid-password"); app.buttons["auth.submit"].tap()
         XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         XCTAssertTrue(app.staticTexts["Shogun account"].exists)
         XCTAssertFalse(app.staticTexts["Signed in"].exists)
         XCTAssertEqual(app.staticTexts["auth.accountEmail"].label, "owner@shogun.test")
@@ -873,7 +1019,9 @@ final class AppFlowTests: XCTestCase {
         film.tap()
         let watched = app.switches["Watched"]
         reveal(watched)
-        watched.tap()
+        // The switch's label can be hittable while its toggle is at the trailing edge.
+        watched.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(watched.value as? String, "1")
         let star = app.buttons["Rate 4 of 5 stars"]
         reveal(star)
         star.tap()
@@ -893,6 +1041,13 @@ final class AppFlowTests: XCTestCase {
         reveal(owned)
         owned.tap()
         XCTAssertTrue(app.staticTexts["4 of 5 stars"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Profile"].tap()
+        let watchedFilm = app.descendants(matching: .any)
+            .matching(identifier: "profile.watched.30000000-0000-0000-0000-000000000001").firstMatch
+        XCTAssertTrue(watchedFilm.waitForExistence(timeout: 5), app.debugDescription)
+        watchedFilm.tap()
+        XCTAssertTrue(app.navigationBars["Movie"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Arrival"].exists)
     }
     private func revealForm(_ element: XCUIElement, forTyping: Bool = false) {
         let safeTop = app.frame.minY + app.frame.height * 0.25
@@ -1025,6 +1180,16 @@ final class AppFlowTests: XCTestCase {
         launch(); fill("valid-password"); app.buttons["auth.submit"].tap()
         XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        let timeline = app.staticTexts["Timeline"]
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5))
+        let watched = app.buttons["Watched"]
+        let watchedGap = timeline.frame.minY - watched.frame.maxY
+
+        selectProfileMore()
+        let libraries = app.staticTexts["Libraries"]
+        XCTAssertTrue(libraries.waitForExistence(timeout: 5))
+        let moreGap = libraries.frame.minY - app.buttons["More"].frame.maxY
+        XCTAssertEqual(watchedGap, moreGap, accuracy: 2)
         XCTAssertFalse(app.staticTexts["Movie information"].exists)
         let preview = XCTAttachment(screenshot: app.screenshot())
         preview.name = "Compact profile - light"
@@ -1032,7 +1197,7 @@ final class AppFlowTests: XCTestCase {
         add(preview)
         app.buttons["About & credits"].tap()
         XCTAssertTrue(app.staticTexts["This product uses the TMDB API but is not endorsed or certified by TMDB."].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["Profile"].tap()
+        goBackToProfile()
         app.buttons["profile.manageLibraries"].tap()
         let personal = app.buttons["profile.defaultLibrary.20000000-0000-0000-0000-000000000001"]
         personal.tap()
@@ -1047,12 +1212,12 @@ final class AppFlowTests: XCTestCase {
         app.buttons["Family films"].tap()
         expectation(for: selected, evaluatedWith: app.buttons["Family films"])
         waitForExpectations(timeout: 5)
-        app.navigationBars.buttons["Profile"].tap()
+        goBackToProfile()
         XCTAssertTrue(app.otherElements.containing(.staticText, identifier: "Family films").firstMatch.waitForExistence(timeout: 5))
         app.buttons["profile.manageLibraries"].tap()
         XCTAssertEqual(personal.value as? String, "Select as default")
         XCTAssertEqual(app.buttons["Family films"].value as? String, "Default library")
-        app.navigationBars.buttons["Profile"].tap()
+        goBackToProfile()
         app.buttons["profile.openLibrary.20000000-0000-0000-0000-000000000001"].tap()
         let librarySelector = app.buttons["library.selector"]
         XCTAssertTrue(librarySelector.waitForExistence(timeout: 5))
@@ -1070,6 +1235,7 @@ final class AppFlowTests: XCTestCase {
         app.keyboards.buttons["Go"].tap()
         XCTAssertTrue(app.buttons["library.selector"].waitForExistence(timeout: 5))
         app.tabBars.buttons["Profile"].tap()
+        selectProfileMore()
         XCTAssertEqual(app.staticTexts["auth.accountEmail"].label, "owner@shogun.test")
         XCTAssertFalse(app.staticTexts["Movie information"].exists)
         let profile = XCTAttachment(screenshot: app.screenshot())

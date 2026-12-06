@@ -15,6 +15,17 @@ final class PersonalMovieStateTests: XCTestCase {
         XCTAssertEqual(Fixtures.store(states: states).state(for: Fixtures.arrival).rating, 4)
     }
 
+    func testWatchedListUsesOnlyTheCurrentUsersDiary() {
+        let store = Fixtures.store(states: [
+            PersonalMovieState(userID: "other", movieID: Fixtures.arrival.id, watched: true)
+        ])
+        XCTAssertTrue(store.watchedMovies.isEmpty)
+        store.update(Fixtures.arrival, watched: true)
+        XCTAssertEqual(store.watchedMovies.map(\.id), [Fixtures.arrival.id])
+        store.update(Fixtures.arrival, watched: false)
+        XCTAssertTrue(store.watchedMovies.isEmpty)
+    }
+
     func testWatchedCanBeSetAndClearedWithoutChangingRating() throws {
         let store = Fixtures.store()
         store.update(Fixtures.arrival, watched: true, rating: 4)

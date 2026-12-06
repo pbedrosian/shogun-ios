@@ -7,13 +7,33 @@ struct AccountProfileView: View {
     let openLibrary: (String) -> Void
     @EnvironmentObject private var auth: AuthStore
     @Environment(\.collection) private var collection
-    private enum Sheet: String, Identifiable {
-        case delete, artwork
-        var id: String { rawValue }
+    @Environment(\.movieViewings) private var viewings
+    @Environment(\.movieDiscovery) private var discovery
+    private enum Sheet: Identifiable {
+        case delete, artwork, viewing(ViewingEditorSheet), viewingCover(Movie)
+        case viewingActions(MovieViewing, Movie)
+
+        var id: String {
+            switch self {
+            case .delete: "delete"
+            case .artwork: "artwork"
+            case .viewingActions(let entry, _): "viewing-actions-\(entry.id)"
+            case .viewingCover(let movie): "cover-\(movie.id)"
+            case .viewing(let editor): editor.entry?.id.uuidString ?? "log-viewing"
+            }
+        }
     }
 
+    private enum ProfileSection: String {
+        case watched = "Watched"
+        case more = "More"
+    }
+
+    @State private var selectedWatchedMovie: Movie?
+    @State private var selectedSection = ProfileSection.watched
     @StateObject private var images = ProfileArtworkPresentation()
     @State private var presentedSheet: Sheet?
+    @State private var nextSheet: Sheet?
     @State private var connectingApple = false
     var body: some View {
         NavigationStack {
@@ -32,60 +52,37 @@ struct AccountProfileView: View {
                                 name: "Shogun account", email: account.email, badge: nil)
                         }
                     }.listRowBackground(ShogunTheme.canvas)
-                    if let collection {
-                        CollectionProfileSection(store: collection, openLibrary: openLibrary)
-                    } else {
-                        Section("Your personal library") {
-                            Label(account.libraryName, systemImage: "person").badge("Personal")
-                        }
-                    }
-                    if auth.appleIdentityLinkingAvailable {
-                        Section("Sign-in methods") {
-                            if account.appleIdentityLinked {
-                                Label("Apple connected", systemImage: "checkmark.circle")
-                                    .accessibilityIdentifier("auth.appleConnected")
-                            } else {
-                                Button("Connect Apple account") {
-                                    auth.clearFeedback()
-                                    connectingApple = true
-                                }
-                                .disabled(auth.isBusy)
-                                .accessibilityIdentifier("auth.connectApple")
-                            }
-                            if auth.isBusy { ProgressView("Connecting Apple…") }
-                            if let message = auth.message { Text(message) }
-                        }
-                    }
                     Section {
-                        NavigationLink("About & credits") { ShogunAboutView() }
+                        Picker("Profile section", selection: $selectedSection) {
+                            Text(ProfileSection.watched.rawValue).tag(ProfileSection.watched)
+                            Text(ProfileSection.more.rawValue).tag(ProfileSection.more)
+                        }
+                        .pickerStyle(.segmented)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     }
-                    Section {
-                        if let error = auth.error {
-                            Text(error).foregroundStyle(ShogunTheme.error).accessibilityIdentifier(
-                                "auth.error")
-                        }
-                        Button("Sign out", role: .destructive, action: auth.signOut).disabled(
-                            auth.isBusy
-                        ).accessibilityIdentifier("auth.signOut")
-                    } footer: {
-                        HStack {
-                            Spacer()
-                            Button("Delete account", role: .destructive) {
-                                auth.clearFeedback()
-                                presentedSheet = .delete
+                    switch selectedSection {
+                    case .watched:
+                        if let collection, let viewings {
+                            ProfileWatchedSection(collection: collection, viewings: viewings) {
+                                presentedSheet = .viewing($0)
+                            } openMovie: {
+                                if presentedSheet == nil { selectedWatchedMovie = $0 }
+                            } showActions: { entry, movie in
+                                presentedSheet = .viewingActions(entry, movie)
                             }
-                            .buttonStyle(.plain)
-                            .font(ShogunTheme.Typography.footnote)
-                            .foregroundStyle(ShogunTheme.muted)
-                            .frame(minHeight: ShogunTheme.Size.touchTarget)
-                            .disabled(auth.isBusy).accessibilityIdentifier("auth.deleteAccount")
-                            Spacer()
                         }
-                        .textCase(nil)
+                    case .more:
+                        moreSections
                     }
 
                 }.listRowBackground(ShogunTheme.surface)
-            }.navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
+            }
+            .listSectionSpacing(ShogunTheme.Spacing.control)
+            .navigationDestination(item: $selectedWatchedMovie) { movie in
+                WatchedMovieDetail(movie: movie, catalog: collection?.catalog)
+            }
+            .navigationTitle("Profile").navigationBarTitleDisplayMode(.inline)
                 .toolbar(profileArtwork == nil ? .visible : .hidden, for: .navigationBar)
                 .contentMargins(.top, profileArtwork == nil ? nil : 0, for: .scrollContent)
                 .scrollContentBackground(.hidden).background(
@@ -104,7 +101,12 @@ struct AccountProfileView: View {
                         await images.load(using: profileArtwork)
                     }
                 }
-                .sheet(item: $presentedSheet) { sheet in
+                .sheet(item: $presentedSheet, onDismiss: {
+                    if let queued = nextSheet {
+                        nextSheet = nil
+                        presentedSheet = queued
+                    }
+                }) { sheet in
                     switch sheet {
                     case .delete: DeleteAccountView()
                     case .artwork:
@@ -113,8 +115,96 @@ struct AccountProfileView: View {
                                 images.profile = $0
                             }
                         }
+                    case .viewing(let editor):
+                        viewingEditor(editor)
+                    case .viewingActions(let entry, let movie):
+                        WatchedViewingActionsSheet(
+                            movie: movie,
+                            canChangeCover: movie.tmdbID != nil && collection?.catalog != nil
+                        ) {
+                            followViewingAction(with: .viewing(.edit(entry)))
+                        } changeCover: {
+                            followViewingAction(with: .viewingCover(movie))
+                        }
+                    case .viewingCover(let movie):
+                        if let collection, let tmdbID = movie.tmdbID {
+                            MovieCoverPicker(movie: movie, tmdbID: tmdbID, collection: collection)
+                        }
                     }
                 }
+        }
+    }
+
+    private func followViewingAction(with sheet: Sheet) {
+        nextSheet = sheet
+        presentedSheet = nil
+    }
+
+    @ViewBuilder private func viewingEditor(_ editor: ViewingEditorSheet) -> some View {
+        if let collection, let viewings, let discovery {
+            let catalog = collection.catalog
+            let ownedIDs = Set(catalog?.copies.map(\.movieID) ?? [])
+            LogMovieViewingView(
+                discovery: discovery, viewings: viewings,
+                libraryMovies: catalog?.movies.filter { ownedIDs.contains($0.id) } ?? [],
+                editing: editor.entry
+            ) {
+                if editor.entry == nil { await collection.refresh() }
+            }
+        }
+    }
+
+    @ViewBuilder private var moreSections: some View {
+        if let collection {
+            CollectionProfileSection(store: collection, openLibrary: openLibrary)
+        } else {
+            Section("Your personal library") {
+                Label(account.libraryName, systemImage: "person").badge("Personal")
+            }
+        }
+        if auth.appleIdentityLinkingAvailable {
+            Section("Sign-in methods") {
+                if account.appleIdentityLinked {
+                    Label("Apple connected", systemImage: "checkmark.circle")
+                        .accessibilityIdentifier("auth.appleConnected")
+                } else {
+                    Button("Connect Apple account") {
+                        auth.clearFeedback()
+                        connectingApple = true
+                    }
+                    .disabled(auth.isBusy)
+                    .accessibilityIdentifier("auth.connectApple")
+                }
+                if auth.isBusy { ProgressView("Connecting Apple…") }
+                if let message = auth.message { Text(message) }
+            }
+        }
+        Section {
+            NavigationLink("About & credits") { ShogunAboutView() }
+        }
+        Section {
+            if let error = auth.error {
+                Text(error).foregroundStyle(ShogunTheme.error).accessibilityIdentifier(
+                    "auth.error")
+            }
+            Button("Sign out", role: .destructive, action: auth.signOut).disabled(
+                auth.isBusy
+            ).accessibilityIdentifier("auth.signOut")
+        } footer: {
+            HStack {
+                Spacer()
+                Button("Delete account", role: .destructive) {
+                    auth.clearFeedback()
+                    presentedSheet = .delete
+                }
+                .buttonStyle(.plain)
+                .font(ShogunTheme.Typography.footnote)
+                .foregroundStyle(ShogunTheme.muted)
+                .frame(minHeight: ShogunTheme.Size.touchTarget)
+                .disabled(auth.isBusy).accessibilityIdentifier("auth.deleteAccount")
+                Spacer()
+            }
+            .textCase(nil)
         }
     }
 }
@@ -256,6 +346,7 @@ private struct LibraryPreferencesView: View {
         }
         .shogunListCanvas()
         .navigationTitle("Manage libraries")
+        .shogunBackButton()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $creatingLibrary) { CreateLibrarySheet() }
     }
@@ -279,6 +370,7 @@ private struct ShogunAboutView: View {
         }
         .shogunListCanvas()
         .navigationTitle("About & credits")
+        .shogunBackButton()
         .navigationBarTitleDisplayMode(.inline)
     }
 }

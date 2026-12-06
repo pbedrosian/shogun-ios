@@ -16,9 +16,6 @@ struct LibraryHeaderControls: View {
                 .lineLimit(2).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 LibraryViewOptions(onInteraction: onInteraction)
-                    .simultaneousGesture(
-                        LongPressGesture(minimumDuration: 0)
-                            .onChanged { _ in onInteraction() })
                 if canAdd {
                     Button {
                         onInteraction()
@@ -124,75 +121,119 @@ struct LibraryFilterSummary: View {
 private struct LibraryViewOptions: View {
     @EnvironmentObject private var store: CatalogStore
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showsOptions = false
     let onInteraction: () -> Void
-    private var columnCount: Int { typeSize.isAccessibilitySize ? 2 : store.libraryColumns }
+
     var body: some View {
-        Menu {
-            Section("Sort") {
-                ForEach(LibrarySort.allCases) { sort in
-                    Button {
-                        store.selectLibrarySort(sort)
-                    } label: {
-                        if store.librarySort == sort {
-                            Label(sort.rawValue, systemImage: "checkmark")
-                        } else {
-                            Text(sort.rawValue)
-                        }
-                    }.accessibilityValue(store.librarySort == sort ? "Selected" : "Not selected")
-                        .menuActionDismissBehavior(.disabled)
-                }
-            }
-            Menu("Formats", systemImage: "opticaldisc") {
-                ForEach(MovieFormat.allCases) { format in
-                    Toggle(
-                        format.rawValue,
-                        isOn: Binding(
-                            get: { store.libraryFormats.contains(format) },
-                            set: { selected in
-                                if selected {
-                                    store.libraryFormats.insert(format)
-                                } else {
-                                    store.libraryFormats.remove(format)
-                                }
-                            })
-                    )
-                    .accessibilityValue(
-                        store.libraryFormats.contains(format) ? "Selected" : "Not selected"
-                    )
-                    .menuActionDismissBehavior(.disabled)
-                }
-                Button("Clear filters") {
-                    onInteraction()
-                    store.libraryFormats.removeAll()
-                }
-                .disabled(store.libraryFormats.isEmpty)
-                .menuActionDismissBehavior(.disabled)
-            }
-            Menu("View Options", systemImage: "square.grid.2x2") {
-                Button {
-                    withAnimation(reduceMotion ? nil : .default) { store.zoomIn() }
-                } label: {
-                    Label("Zoom In", systemImage: "plus.magnifyingglass")
-                }.disabled(store.libraryColumns <= 2 || typeSize.isAccessibilitySize)
-                    .menuActionDismissBehavior(.disabled)
-                Button {
-                    withAnimation(reduceMotion ? nil : .default) { store.zoomOut() }
-                } label: {
-                    Label("Zoom Out", systemImage: "minus.magnifyingglass")
-                }.disabled(store.libraryColumns >= 5 || typeSize.isAccessibilitySize)
-                    .menuActionDismissBehavior(.disabled)
-                Text(
-                    typeSize.isAccessibilitySize
-                        ? "2 columns for larger text" : "\(store.libraryColumns) posters per row")
-            }
+        Button {
+            onInteraction()
+            showsOptions = true
         } label: {
             ShogunIcon(
                 systemName: "line.3.horizontal.decrease",
                 font: ShogunTheme.Typography.viewIcon)
-        }.menuActionDismissBehavior(.disabled)
-            .accessibilityLabel("Library view options")
-            .accessibilityIdentifier("library.viewOptions")
-            .accessibilityValue("\(columnCount)")
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Library view options")
+        .accessibilityIdentifier("library.viewOptions")
+        .accessibilityValue("\(typeSize.isAccessibilitySize ? 2 : store.libraryColumns)")
+        .sheet(isPresented: $showsOptions) { LibraryOptionsSheet() }
+    }
+}
+
+private struct LibraryOptionsSheet: View {
+    private enum Page: String {
+        case sort = "Sort & filter"
+        case formats = "Formats"
+        case layout = "View Options"
+    }
+
+    @EnvironmentObject private var store: CatalogStore
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var page = Page.sort
+
+    var body: some View {
+        ShogunActionSheet(detents: [.height(440), .large]) {
+            HStack {
+                if page != .sort {
+                    Button { page = .sort } label: {
+                        ShogunIcon(systemName: "chevron.backward").contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Back to sort and filter")
+                }
+                Text(page.rawValue)
+                    .font(ShogunTheme.Typography.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Done") { dismiss() }
+                    .frame(minHeight: ShogunTheme.Size.touchTarget)
+                    .accessibilityIdentifier("library.options.done")
+            }
+        } actions: {
+            switch page {
+            case .sort: sortOptions
+            case .formats: formatOptions
+            case .layout: layoutOptions
+            }
+        }
+    }
+
+    private var sortOptions: some View {
+        Group {
+            ForEach(LibrarySort.allCases) { sort in
+                let selected = store.librarySort == sort
+                ShogunActionRow(
+                    LocalizedStringKey(sort.rawValue), icon: selected ? "checkmark.circle.fill" : "circle"
+                ) {
+                    store.selectLibrarySort(sort)
+                }
+                .accessibilityValue(selected ? "Selected" : "Not selected")
+            }
+            ShogunActionRow("Formats", icon: "opticaldisc") { page = .formats }
+            ShogunActionRow("View Options", icon: "square.grid.2x2") { page = .layout }
+        }
+    }
+
+    private var formatOptions: some View {
+        Group {
+            ForEach(MovieFormat.allCases) { format in
+                let selected = store.libraryFormats.contains(format)
+                ShogunActionRow(
+                    LocalizedStringKey(format.rawValue), icon: selected ? "checkmark.circle.fill" : "circle"
+                ) {
+                    if selected {
+                        store.libraryFormats.remove(format)
+                    } else {
+                        store.libraryFormats.insert(format)
+                    }
+                }
+                .accessibilityValue(selected ? "Selected" : "Not selected")
+            }
+            ShogunActionRow("Clear filters", icon: "xmark") { store.libraryFormats.removeAll() }
+                .disabled(store.libraryFormats.isEmpty)
+                .accessibilityIdentifier("library.options.clearFilters")
+        }
+    }
+
+    private var layoutOptions: some View {
+        Group {
+            ShogunActionRow("Zoom In", icon: "plus.magnifyingglass") {
+                withAnimation(reduceMotion ? nil : .default) { store.zoomIn() }
+            }
+            .disabled(store.libraryColumns <= 2 || typeSize.isAccessibilitySize)
+            ShogunActionRow("Zoom Out", icon: "minus.magnifyingglass") {
+                withAnimation(reduceMotion ? nil : .default) { store.zoomOut() }
+            }
+            .disabled(store.libraryColumns >= 5 || typeSize.isAccessibilitySize)
+            Text(
+                typeSize.isAccessibilitySize
+                    ? "2 columns for larger text" : "\(store.libraryColumns) posters per row"
+            )
+            .font(ShogunTheme.Typography.footnote)
+            .foregroundStyle(ShogunTheme.muted)
+        }
     }
 }
