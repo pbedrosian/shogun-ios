@@ -1,4 +1,5 @@
 """Regression tests for reports that control CI pass/fail and external coverage."""
+import json
 import unittest
 from pathlib import Path
 import tempfile
@@ -10,7 +11,22 @@ from reports import app_files, coverage_violations, export, junit_report
 from run import command, simulator_configuration, simulator_id
 
 
+POLICY = json.loads((Path(__file__).resolve().parents[2] / "ci/coverage-policy.json").read_text())
+
+
 class ReportTests(unittest.TestCase):
+    def test_configured_core_file_coverage_uses_80_percent_floor(self):
+        paths = [
+            "apps/ios/Shogun/Services/CatalogStore.swift",
+            "apps/ios/Shogun/Models/Models.swift",
+        ]
+        self.assertEqual(POLICY["files"], dict.fromkeys(paths, 0.8))
+        for covered in [15, 16, 17]:
+            with self.subTest(covered=covered):
+                item = {"executableLines": 20, "coveredLines": covered, "lineCoverage": covered / 20}
+                violations = coverage_violations(dict.fromkeys(paths, item), POLICY["files"])
+                self.assertEqual(len(violations), len(paths) if covered < 16 else 0)
+
     def test_structured_output_is_returned_directly_without_stderr(self):
         def completed(args, **kwargs):
             kwargs["stderr"].write("diagnostic warning\n")
@@ -113,8 +129,10 @@ class ReportTests(unittest.TestCase):
             self.assertEqual([line.attrib["covered"] for line in lines], ["true", "false"])
             self.assertIn("below 100.0%", (output / "summary.md").read_text())
 
-    def test_app_coverage_gate_accepts_85_percent_and_rejects_less(self):
-        for covered in [16, 17, 18]:
+    def test_app_coverage_gate_accepts_80_percent_and_rejects_less(self):
+        minimum = POLICY["minimumAppCoverage"]
+        self.assertEqual(minimum, 0.8)
+        for covered in [15, 16, 17]:
             with self.subTest(covered=covered), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 source = str(root / "apps/ios/Shogun/Features/Example.swift")
@@ -127,13 +145,13 @@ class ReportTests(unittest.TestCase):
                               for line in range(1, 21)]}
                 ]
                 with patch("reports.xcode_json", side_effect=responses):
-                    if covered < 17:
-                        with self.assertRaisesRegex(ValueError, "below 85.0%"):
+                    if covered < 16:
+                        with self.assertRaisesRegex(ValueError, "below 80.0%"):
                             export(root / "Tests.xcresult", root / "output", root,
-                                   {"minimumAppCoverage": 0.85, "files": {}})
+                                   {"minimumAppCoverage": minimum, "files": {}})
                     else:
                         export(root / "Tests.xcresult", root / "output", root,
-                               {"minimumAppCoverage": 0.85, "files": {}})
+                               {"minimumAppCoverage": minimum, "files": {}})
 
 
 if __name__ == "__main__":

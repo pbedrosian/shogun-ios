@@ -72,6 +72,7 @@ struct CatalogDetailView: View {
             }.padding()
         }.shogunCanvas().navigationTitle("Movie").navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("discovery.detail")
+            .shogunBackButton()
             .task { await detail.load() }
             .sheet(item: $addingMovie) { movie in
                 SearchAddMovieSheet(movie: movie, service: service, collection: collection)

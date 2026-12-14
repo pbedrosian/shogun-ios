@@ -105,3 +105,51 @@ struct ShogunLoadingView: View {
         .accessibilityValue("In progress")
     }
 }
+
+struct ShogunActionSheet<Header: View, Actions: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let detents: Set<PresentationDetent>
+    @ViewBuilder let header: () -> Header
+    @ViewBuilder let actions: () -> Actions
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: ShogunTheme.Spacing.control) {
+                header()
+                Divider()
+                actions()
+            }
+            .padding(ShogunTheme.Spacing.screen)
+        }
+        .padding(.top, ShogunTheme.Spacing.control)
+        .shogunCanvas()
+        .presentationDetents(typeSize.isAccessibilitySize ? [.medium, .large] : detents)
+        .presentationDragIndicator(.visible)
+    }
+}
+
+struct ShogunActionRow: View {
+    let title: LocalizedStringKey
+    let icon: String
+    let role: ButtonRole?
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, icon: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.icon = icon
+        self.role = role
+        self.action = action
+    }
+
+    var body: some View {
+        Button(role: role, action: action) {
+            Label(title, systemImage: icon)
+                .font(ShogunTheme.Typography.body)
+                .foregroundStyle(role == .destructive ? ShogunTheme.error : ShogunTheme.ink)
+                .frame(minHeight: ShogunTheme.Size.touchTarget)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

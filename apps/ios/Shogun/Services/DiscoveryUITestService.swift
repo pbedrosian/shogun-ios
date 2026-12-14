@@ -18,14 +18,14 @@
                 return CatalogPage(page: page, totalPages: 0, results: [])
             }
             if query.lowercased() == "slow" { try await Task.sleep(for: .seconds(30)) }
+            let starWars = CatalogMovie(
+                id: 11, title: "Star Wars", year: 1977, synopsis: "A galaxy far away.",
+                posterURL: nil, runtimeMinutes: 121, genres: [], director: nil)
+            if query.caseInsensitiveCompare("Star Wars") == .orderedSame {
+                return CatalogPage(page: 1, totalPages: 1, results: [starWars])
+            }
             if page == 1 { return CatalogPage(page: 1, totalPages: 2, results: [Self.arrival]) }
-            return CatalogPage(
-                page: 2, totalPages: 2,
-                results: [
-                    CatalogMovie(
-                        id: 11, title: "Star Wars", year: 1977, synopsis: "A galaxy far away.",
-                        posterURL: nil, runtimeMinutes: 121, genres: [], director: nil)
-                ])
+            return CatalogPage(page: 2, totalPages: 2, results: [starWars])
         }
         func details(id: Int) async throws -> CatalogMovie {
             if failDetails {

@@ -182,18 +182,6 @@ private struct CollectionPayload: Decodable {
         let userId: String
         let role: String
     }
-    struct Film: Decodable {
-        let id: String
-        let title: String
-        let releaseYear: Int?
-        let synopsis: String
-        let tmdbId: Int?
-        let director: String?
-        let runtimeMinutes: Int?
-        let genres: [String]?
-        let posterPath: String?
-        let coverPosterPath: String?
-    }
     struct Copy: Decodable {
         let id: String
         let libraryId: String
@@ -209,7 +197,7 @@ private struct CollectionPayload: Decodable {
     }
     let libraries: [Library]
     let memberships: [Membership]
-    let movies: [Film]
+    let movies: [BackendMoviePayload]
     let copies: [Copy]
     let states: [State]
     let defaultLibraryId: String?
@@ -220,15 +208,7 @@ private struct CollectionPayload: Decodable {
     }
     var snapshot: CollectionSnapshot {
         CollectionSnapshot(
-            movies: movies.map {
-                Movie(
-                    id: $0.id, title: $0.title, year: $0.releaseYear,
-                    palette: $0.id.utf8.reduce(0) { ($0 + Int($1)) % 8 }, synopsis: $0.synopsis,
-                    tmdbID: $0.tmdbId, director: $0.director, runtimeMinutes: $0.runtimeMinutes,
-                    genres: $0.genres ?? [],
-                    posterURL: ($0.coverPosterPath ?? $0.posterPath).flatMap(
-                        MovieMetadata.artworkURL))
-            },
+            movies: movies.map(\.movie),
             libraries: libraries.map {
                 MovieLibrary(id: $0.id, name: $0.name, isShared: $0.isShared)
             },
@@ -248,5 +228,26 @@ private struct CollectionPayload: Decodable {
                 )
             },
             defaultLibraryID: defaultLibraryId)
+    }
+}
+
+struct BackendMoviePayload: Decodable {
+    let id: String
+    let title: String
+    let releaseYear: Int?
+    let synopsis: String
+    let tmdbId: Int?
+    let director: String?
+    let runtimeMinutes: Int?
+    let genres: [String]?
+    let posterPath: String?
+    let coverPosterPath: String?
+    var movie: Movie {
+        Movie(
+            id: id, title: title, year: releaseYear,
+            palette: id.utf8.reduce(0) { ($0 + Int($1)) % 8 }, synopsis: synopsis,
+            tmdbID: tmdbId, director: director, runtimeMinutes: runtimeMinutes,
+            genres: genres ?? [],
+            posterURL: (coverPosterPath ?? posterPath).flatMap(MovieMetadata.artworkURL))
     }
 }

@@ -3,11 +3,14 @@ import SwiftUI
 struct MovieDetailView: View {
     @EnvironmentObject private var store: CatalogStore
     @Environment(\.collection) private var collection
+    @Environment(\.movieViewings) private var viewings
     @Environment(\.dismiss) private var dismiss
     @State private var draft: PersonalMovieState?
     @State private var saving = false
     @State private var editingLibrary: MovieLibrary?
     @State private var choosingCover = false
+    @State private var showsMovieActions = false
+    @State private var nextMovieAction: MovieDetailAction?
     @State private var removal: RemovalIntent?
     @State private var confirmingRemoval = false
     let movie: Movie
@@ -26,24 +29,7 @@ struct MovieDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ShogunTheme.Spacing.large) {
-                PosterView(movie: currentMovie).frame(maxWidth: ShogunTheme.Size.detailPosterWidth)
-                    .frame(
-                        maxWidth: .infinity)
-                MovieOverviewView(
-                    title: movie.title, year: movie.releaseYearText, synopsis: movie.synopsis)
-                if let director = movie.director, !director.isEmpty {
-                    LabeledContent("Director", value: director).accessibilityIdentifier(
-                        "movie.director"
-                    )
-                    .accessibilityValue(director)
-                }
-                if let runtime = movie.runtimeMinutes {
-                    LabeledContent("Runtime", value: "\(runtime) min").accessibilityIdentifier(
-                        "movie.runtime")
-                }
-                if !movie.genres.isEmpty {
-                    Text(movie.genres.joined(separator: " · ")).foregroundStyle(ShogunTheme.muted)
-                }
+                MovieDetailOverview(movie: currentMovie)
                 GroupBox {
                     VStack(alignment: .leading, spacing: ShogunTheme.Spacing.control) {
                         Label("Owned copies", systemImage: "opticaldisc").font(
@@ -101,6 +87,9 @@ struct MovieDetailView: View {
                         }
                     }
                 }
+                if let viewings {
+                    MovieViewingHistory(viewings: viewings, movieID: currentMovie.id)
+                }
                 if let collection {
                     if draft != nil {
                         Button("Save diary") {
@@ -121,6 +110,11 @@ struct MovieDetailView: View {
                     ).foregroundStyle(ShogunTheme.muted)
                 }
             }.padding().disabled(saving)
+        }.sheet(isPresented: $showsMovieActions, onDismiss: performMovieAction) {
+            MovieDetailActionsSheet(movie: currentMovie, libraries: editableLibraries) { action in
+                nextMovieAction = action
+                showsMovieActions = false
+            }
         }.sheet(isPresented: $choosingCover) {
             if let collection, let tmdbID = movie.tmdbID {
                 MovieCoverPicker(movie: currentMovie, tmdbID: tmdbID, collection: collection)
@@ -131,9 +125,10 @@ struct MovieDetailView: View {
                 copies: store.copies(for: movie, libraryID: library.id))
         }.accessibilityIdentifier("movie.detail").shogunCanvas().navigationTitle("Movie")
             .navigationBarTitleDisplayMode(.inline)
+            .shogunBackButton()
             .toolbar {
                 if collection != nil {
-                    ToolbarItem(placement: .topBarTrailing) { movieActions }
+                    ShogunIconToolbarItem(placement: .topBarTrailing) { movieActions }
                 }
             }
             .alert("Remove from collection?", isPresented: $confirmingRemoval, presenting: removal)
@@ -171,52 +166,78 @@ struct MovieDetailView: View {
             library: library, expected: store.copies(for: movie, libraryID: library.id))
         confirmingRemoval = true
     }
+    private func performMovieAction() {
+        guard let action = nextMovieAction else { return }
+        nextMovieAction = nil
+        switch action {
+        case .changeCover: choosingCover = true
+        case .updateCount(let library): editingLibrary = library
+        case .remove(let library): requestRemoval(library)
+        }
+    }
+
     private var movieActions: some View {
-        Menu {
-            if movie.tmdbID != nil {
-                Button {
-                    choosingCover = true
-                } label: {
-                    Label("Change cover", systemImage: "photo")
-                }
-                .accessibilityIdentifier("movie.changeCover")
-            }
-            if editableLibraries.count == 1, let library = editableLibraries.first {
-                Button {
-                    editingLibrary = library
-                } label: {
-                    Label("Update count", systemImage: "number")
-                }
-                .accessibilityIdentifier("movie.updateCount")
-                Button(role: .destructive) {
-                    requestRemoval(library)
-                } label: {
-                    Label("Remove from collection", systemImage: "trash")
-                }.accessibilityIdentifier("movie.removeFromCollection")
-            } else {
-                Menu {
-                    ForEach(editableLibraries) { library in
-                        Button(library.name) { editingLibrary = library }
-                    }
-                } label: {
-                    Label("Update count", systemImage: "number")
-                }
-                .disabled(editableLibraries.isEmpty).accessibilityIdentifier("movie.updateCount")
-                Menu {
-                    ForEach(editableLibraries) { library in
-                        Button(library.name, role: .destructive) { requestRemoval(library) }
-                    }
-                } label: {
-                    Label("Remove from collection", systemImage: "trash")
-                }
-                .disabled(editableLibraries.isEmpty).accessibilityIdentifier(
-                    "movie.removeFromCollection")
-            }
-        } label: {
+        Button { showsMovieActions = true } label: {
             ShogunIcon(systemName: "ellipsis")
         }
         .accessibilityLabel("Movie actions").accessibilityIdentifier("movie.actions")
         .disabled(saving || collection?.isBusy == true)
+    }
+}
+
+private enum MovieDetailAction {
+    case changeCover
+    case updateCount(MovieLibrary)
+    case remove(MovieLibrary)
+}
+
+private struct MovieDetailActionsSheet: View {
+    private enum LibraryAction {
+        case updateCount, remove
+    }
+
+    let movie: Movie
+    let libraries: [MovieLibrary]
+    let select: (MovieDetailAction) -> Void
+    @State private var libraryAction: LibraryAction?
+
+    var body: some View {
+        MovieActionsSheet(movie: movie, titleIdentifier: "movie.actions.title", compactHeight: 290) {
+            if let libraryAction {
+                ShogunActionRow("Back to actions", icon: "chevron.backward") {
+                    self.libraryAction = nil
+                }
+                ForEach(libraries) { library in
+                    ShogunActionRow(
+                        "\(library.name)", icon: "film",
+                        role: libraryAction == .remove ? .destructive : nil
+                    ) {
+                        select(libraryAction == .remove ? .remove(library) : .updateCount(library))
+                    }
+                }
+            } else {
+                if movie.tmdbID != nil {
+                    ShogunActionRow("Change cover", icon: "photo") { select(.changeCover) }
+                        .accessibilityIdentifier("movie.changeCover")
+                }
+                ShogunActionRow("Update count", icon: "number") { chooseLibrary(for: .updateCount) }
+                    .disabled(libraries.isEmpty)
+                    .accessibilityIdentifier("movie.updateCount")
+                ShogunActionRow("Remove from collection", icon: "trash", role: .destructive) {
+                    chooseLibrary(for: .remove)
+                }
+                .disabled(libraries.isEmpty)
+                .accessibilityIdentifier("movie.removeFromCollection")
+            }
+        }
+    }
+
+    private func chooseLibrary(for action: LibraryAction) {
+        if libraries.count == 1, let library = libraries.first {
+            select(action == .remove ? .remove(library) : .updateCount(library))
+        } else {
+            libraryAction = action
+        }
     }
 }
 

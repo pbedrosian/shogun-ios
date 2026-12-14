@@ -13,6 +13,33 @@ struct MovieOverviewView: View {
     }
 }
 
+struct MovieDetailOverview: View {
+    let movie: Movie
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ShogunTheme.Spacing.large) {
+            PosterView(movie: movie).frame(maxWidth: ShogunTheme.Size.detailPosterWidth)
+                .frame(
+                    maxWidth: .infinity)
+            MovieOverviewView(
+                title: movie.title, year: movie.releaseYearText, synopsis: movie.synopsis)
+            if let director = movie.director, !director.isEmpty {
+                LabeledContent("Director", value: director).accessibilityIdentifier(
+                    "movie.director"
+                )
+                .accessibilityValue(director)
+            }
+            if let runtime = movie.runtimeMinutes {
+                LabeledContent("Runtime", value: "\(runtime) min").accessibilityIdentifier(
+                    "movie.runtime")
+            }
+            if !movie.genres.isEmpty {
+                Text(movie.genres.joined(separator: " · ")).foregroundStyle(ShogunTheme.muted)
+            }
+        }
+    }
+}
+
 struct CatalogPosterView: View {
     let movie: CatalogMovie
     var preferredURL: URL? = nil
@@ -62,5 +89,29 @@ struct MovieResultRow<Artwork: View>: View {
                 }
             }
         }.padding(.vertical, ShogunTheme.Spacing.tight)
+    }
+}
+
+struct MovieActionsSheet<Actions: View>: View {
+    let movie: Movie
+    let titleIdentifier: String
+    var compactHeight: CGFloat = 230
+    @ViewBuilder let actions: () -> Actions
+
+    var body: some View {
+        ShogunActionSheet(detents: [.height(compactHeight), .medium]) {
+            HStack(spacing: ShogunTheme.Spacing.control) {
+                PosterView(movie: movie)
+                    .frame(width: 46)
+                    .accessibilityHidden(true)
+                Text(movie.title)
+                    .font(ShogunTheme.Typography.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(titleIdentifier)
+            }
+        } actions: {
+            actions()
+        }
     }
 }

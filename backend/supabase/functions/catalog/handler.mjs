@@ -2,6 +2,8 @@ import { bearerHeader, verifySession } from '../_shared/session.mjs';
 import { backendRelease } from '../_shared/release.mjs';
 import { createTMDBClient, CatalogError, validID, validPosterPath } from './tmdb.mjs';
 
+import { isViewingRequest, logCatalogViewing } from './viewing.mjs';
+
 export function createCatalogHandler(env, request = fetch) {
   const client = createTMDBClient(env.tmdbToken,request);
   const reply = (status,body,retryAfter) => Response.json(body,{status,headers:{'Cache-Control':'no-store',...(retryAfter ? {'Retry-After':String(retryAfter)} : {})}});
@@ -24,6 +26,8 @@ export function createCatalogHandler(env, request = fetch) {
       } else if (body.operation==='set_cover') {
         if (Object.keys(body).some(k=>!['operation','movieID','path'].includes(k)) || !validID(body.movieID)
           || (body.path!==null && !validPosterPath(body.path))) throw new Error();
+      } else if (body.operation==='log_viewing') {
+        if (!isViewingRequest(body)) throw new Error();
       } else if (body.operation==='import') {
         if (Object.keys(body).some(k=>!['operation','movieID','requestID','libraryID','formats','coverPath'].includes(k)) || !validID(body.movieID)
           || (Object.hasOwn(body,'coverPath') && body.coverPath!==null && !validPosterPath(body.coverPath))
@@ -58,6 +62,9 @@ export function createCatalogHandler(env, request = fetch) {
           return reply(error.code==='42501'?403:error.code==='22023'?400:503,{error:'cover_save_failed'});
         }
         return reply(200,{saved:true});
+      }
+      if (body.operation==='log_viewing') {
+        return await logCatalogViewing({env, request, client, body, actor:session.user.id, signal:incoming.signal, reply});
       }
       if (body.operation==='import') {
         if (!env.admin) return reply(503,{error:'unavailable'});

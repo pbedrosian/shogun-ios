@@ -36,9 +36,14 @@
             }
             coverPaths[tmdbID] = path
         }
-        private let movie = Movie(
-            id: "30000000-0000-0000-0000-000000000001", title: "Arrival", year: 2016, palette: 0,
-            synopsis: "First contact", tmdbID: 329865)
+        static let sampleMovieID = "30000000-0000-0000-0000-000000000001"
+        private let movie: Movie = {
+            let film = DiscoveryUITestService.arrival
+            return Movie(
+                id: sampleMovieID, title: film.title, year: film.year, palette: 0,
+                synopsis: film.synopsis, tmdbID: film.id, director: film.director,
+                runtimeMinutes: film.runtimeMinutes, genres: film.genres, posterURL: film.posterURL)
+        }()
         init(userID: UUID) {
             self.userID = userID.uuidString.lowercased()
             libraries =

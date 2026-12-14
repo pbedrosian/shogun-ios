@@ -21,6 +21,7 @@ import SwiftUI
                         collection: CollectionUITestService(userID: $0),
                         discovery: DiscoveryUITestService(),
                         profileArtwork: ProfileArtworkUITestBackend.service(for: $0),
+                        viewings: MovieViewingUITestService(),
                         libraryPreferences: preferences)
                 }
                 _auth = StateObject(
@@ -69,7 +70,9 @@ import SwiftUI
                     ) { try await backend.rpc($0, body: $1) },
                     discovery: MovieDiscoveryService {
                         try await backend.function("catalog", body: $0)
-                    }, profileArtwork: ProfileArtworkService(backend: backend, userID: userID))
+                    },
+                    profileArtwork: ProfileArtworkService(backend: backend, userID: userID),
+                    viewings: MovieViewingService(backend: backend))
             }
         }
     }

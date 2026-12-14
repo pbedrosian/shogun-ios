@@ -122,3 +122,34 @@ test('import maps denial and identity conflicts without exposing database intern
     assert.deepEqual(await response.json(),{error:'import_failed'});
   }
 });
+
+test('logging a catalog viewing uses verified identity and canonical metadata without a library', async () => {
+  const calls = [];
+  const request = async (input, options) => {
+    const url = new URL(input);
+    calls.push({ url, options });
+    if (url.pathname === '/auth/v1/user') return Response.json(user);
+    if (url.pathname === '/rest/v1/rpc/import_movie_viewing') return new Response(null, { status: 204 });
+    return Response.json(film);
+  };
+  const handler = createCatalogHandler({ ...env, admin: 'server-key' }, request);
+  const body = {
+    operation: 'log_viewing', movieID: 329865, requestID: '30000000-0000-0000-0000-000000000001',
+    day: '2026-12-04', rating: 4,
+  };
+  for (const invalid of [{ ...body, actor: user.id }, { ...body, rating: 6 }, { ...body, day: 'yesterday' }]) {
+    assert.equal((await handler(incoming(invalid))).status, 400);
+  }
+  assert.equal(calls.length, 0);
+  assert.deepEqual(await (await handler(incoming(body))).json(), { saved: true });
+  assert.equal(calls[1].url.pathname, '/3/movie/329865');
+  assert.equal(calls[2].url.pathname, '/rest/v1/rpc/import_movie_viewing');
+  const payload = JSON.parse(calls[2].options.body);
+  assert.equal(payload.actor, user.id);
+  assert.equal(payload.provider_id, body.movieID);
+  assert.equal(payload.viewing_id, body.requestID);
+  assert.equal(payload.day, body.day);
+  assert.equal(payload.stars, 4);
+  assert.equal(payload.metadata.title, 'Arrival');
+  assert.ok(!Object.hasOwn(payload, 'target_library'));
+});
