@@ -147,9 +147,19 @@ struct AccountProfileView: View {
             LogMovieViewingView(
                 discovery: discovery, viewings: viewings,
                 libraryMovies: catalog?.movies.filter { ownedIDs.contains($0.id) } ?? [],
-                editing: editor.entry
+                editing: editor.entry,
+                defaultRating: { movie in
+                    guard let catalog = collection.catalog else { return nil }
+                    let stored: Movie?
+                    switch movie {
+                    case .library(let movie): stored = movie
+                    case .catalog(let movie):
+                        stored = catalog.movies.first { $0.tmdbID == movie.id }
+                    }
+                    return stored.flatMap { catalog.state(for: $0).rating }
+                }
             ) {
-                if editor.entry == nil { await collection.refresh() }
+                await collection.refresh()
             }
         }
     }

@@ -38,7 +38,21 @@ select is(movie_viewing_timeline()->0->>'viewed_on','2024-02-02','latest viewing
 select is(movie_viewing_timeline()->0->>'rating',null,'an optional rating can be omitted');
 select is(movie_viewing_timeline()->1->>'rating','4','a rating belongs to its viewing');
 select is((select rating::text from personal_movie_state where movie_id =
-  (select id from movies where tmdb_id=2147483000)),null,'personal rating is independent');
+  (select id from movies where tmdb_id=2147483000)), '4', 'the first rated viewing seeds the personal rating');
+
+-- Use the same provider result to add an owned copy after logging the unowned film.
+reset role;
+select is(import_catalog_movie('10000000-0000-0000-0000-000000000095',
+  '50000000-0000-0000-0000-000000000095',
+  (select default_library_id from user_preferences where user_id='10000000-0000-0000-0000-000000000095'),
+  '{"title":"Unowned film","year":2000,"genres":[]}', '["Blu-ray"]', 2147483000),
+  (select id from movies where tmdb_id=2147483000), 'adding a copy uses the same film ID');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000095',true);
+select is((select s->>'rating' from jsonb_array_elements(collection_snapshot()->'states') s
+  where s->>'movie_id' = (select id::text from movies where tmdb_id=2147483000)),
+  '4', 'refresh after adding an owned copy preserves the personal rating');
+select is(movie_viewing_timeline()->1->>'rating', '4', 'refresh preserves the original viewing stars');
 select throws_ok($$select log_movie_viewing('40000000-0000-0000-0000-000000000096',
   (select id from movies where tmdb_id=2147483000), '2024-02-03', null)$$,
   '22023',null,'a retry cannot change the original intent');
@@ -57,6 +71,11 @@ select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000095'
 select lives_ok($$select correct_movie_viewing('40000000-0000-0000-0000-000000000095',
   '2024-02-04', 5::smallint)$$,'the owner can correct the date and rating');
 select is(movie_viewing_timeline()->0->>'rating','5','the corrected entry moves to the newer date');
+select is((select rating::text from personal_movie_state where movie_id =
+  (select id from movies where tmdb_id=2147483000)), '4', 'editing viewing stars preserves an existing personal rating');
+select is(save_movie_diary((select id from movies where tmdb_id=2147483000), true, 3::smallint),
+  true, 'the personal rating can be changed explicitly after adding the film');
+select is(movie_viewing_timeline()->0->>'rating', '5', 'changing the personal rating preserves viewing history');
 select lives_ok($$select remove_movie_viewing('40000000-0000-0000-0000-000000000095')$$,
   'an owner can delete an accidental viewing');
 select is(jsonb_array_length(movie_viewing_timeline()),1,'deleting one viewing preserves the rewatch');

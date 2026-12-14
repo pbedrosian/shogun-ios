@@ -510,6 +510,41 @@ final class AppFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["4 of 5 stars"].exists)
     }
 
+    func testPersonalRatingPrefillsViewingForOwnedMovie() {
+        launch(extra: ["-cover-owned"])
+        fill("valid-password")
+        app.buttons["auth.submit"].tap()
+        let movie = app.buttons["library.movie.30000000-0000-0000-0000-000000000001"]
+        XCTAssertTrue(movie.waitForExistence(timeout: 10))
+        movie.tap()
+        let rate = app.buttons["Rate 3 of 5 stars"]
+        reveal(rate)
+        rate.tap()
+        let saveDiary = app.buttons["collection.saveDiary"]
+        reveal(saveDiary)
+        XCTAssertTrue(saveDiary.exists)
+        saveDiary.tap()
+        let diarySaved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: saveDiary)
+        XCTAssertEqual(XCTWaiter.wait(for: [diarySaved], timeout: 5), .completed)
+
+        app.tabBars.buttons["Profile"].tap()
+        let logViewing = app.buttons["viewing.add"]
+        XCTAssertTrue(logViewing.waitForExistence(timeout: 5))
+        logViewing.tap()
+        let query = app.searchFields["Search movies"]
+        XCTAssertTrue(query.waitForExistence(timeout: 5))
+        query.tap()
+        query.typeText("Arrival")
+        let film = app.buttons["viewing.library.30000000-0000-0000-0000-000000000001"]
+        XCTAssertTrue(film.waitForExistence(timeout: 5))
+        film.tap()
+        // Do not touch the rating picker: saving should persist the inherited three stars.
+        app.buttons["viewing.save"].tap()
+        let entry = app.descendants(matching: .any)["viewing.entry"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        XCTAssertTrue(entry.label.contains("3 of 5 stars") || entry.staticTexts["3 of 5 stars"].exists)
+    }
+
     func testLongProfileDisplayNameWrapsAtLargestAccessibilitySize() {
         let name = "Alexandra Montgomery collects international cinema and classic movies with friends"
         app.launchEnvironment["SHOGUN_UI_PROFILE_DISPLAY_NAME"] = name

@@ -16,6 +16,7 @@ struct LogMovieViewingView: View {
     @ObservedObject var viewings: MovieViewingStore
     let libraryMovies: [Movie]
     let editing: MovieViewing?
+    let defaultRating: (ViewingMovie) -> Int?
     let onSaved: @MainActor () async -> Void
     @State private var selectedMovie: ViewingMovie?
     @State private var viewingDate = Date()
@@ -26,12 +27,14 @@ struct LogMovieViewingView: View {
 
     init(
         discovery: any MovieDiscoveryServicing, viewings: MovieViewingStore,
-        libraryMovies: [Movie], editing: MovieViewing? = nil, onSaved: @escaping @MainActor () async -> Void
+        libraryMovies: [Movie], editing: MovieViewing? = nil,
+        defaultRating: @escaping (ViewingMovie) -> Int?, onSaved: @escaping @MainActor () async -> Void
     ) {
         _search = StateObject(wrappedValue: CatalogSearchStore(service: discovery))
         self.viewings = viewings
         self.libraryMovies = libraryMovies
         self.editing = editing
+        self.defaultRating = defaultRating
         if let editing {
             _selectedMovie = State(initialValue: .library(editing.movie))
             _viewingDate = State(initialValue: editing.date ?? Date())
@@ -48,6 +51,7 @@ struct LogMovieViewingView: View {
                 } else {
                     ViewingMovieSearch(search: search, libraryMovies: libraryMovies) {
                         selectedMovie = $0
+                        rating = defaultRating($0)
                     }
                 }
             }
